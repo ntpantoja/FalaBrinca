@@ -2,12 +2,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { browserAuth } from "../../lib/supabase-browser";
-import type { Adventure } from "../../lib/catalog";
 import { authenticatedFetch, SessionExpiredError } from "../../lib/session";
-import Library from "./library";
+import Library, { type LibraryAdventure } from "./library";
 export default function ActivitiesPage() {
   const [data, setData] = useState<{
-    activities: Adventure[];
+    activities: LibraryAdventure[];
     role: string;
   } | null>(null);
   const [error, setError] = useState("");

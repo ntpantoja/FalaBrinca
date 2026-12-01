@@ -367,7 +367,14 @@ test("servidor limita master ao ID configurado e exige assinatura dos demais —
   expect(imported.status()).toBe(200);
   const library = await request.get("/api/library", { headers: master });
   expect(library.status()).toBe(200);
-  expect((await library.json()).activities.length).toBeGreaterThanOrEqual(24);
+  const published = (await library.json()).activities;
+  expect(published.length).toBeGreaterThanOrEqual(24);
+  expect(
+    published.find((a: { id: string }) => a.id === "animais"),
+  ).toMatchObject({
+    roundCount: 3,
+  });
+  expect(published[0]).not.toHaveProperty("content");
   const seedAgain = await request.post("/api/admin/seed", { headers: master });
   expect((await seedAgain.json()).imported).toBe(0);
   const id = "teste-edicao-segura";
@@ -1560,6 +1567,72 @@ test("trilha da categoria encadeia jogos e desbloqueia o nível seguinte", async
   ).toBeVisible();
   await page.getByRole("button", { name: "Nível 2, disponível" }).click();
   await expect(page.locator(".picture-prompt")).toBeVisible();
+});
+
+test("mistura as rodadas da categoria entre os cadeados até o final", async ({
+  page,
+}) => {
+  await paidApp(page);
+  const games = ["animais", "dinossauros"].map((id) => ({
+    ...catalog.find((a) => a.id === id)!,
+    roundCount: content[id].rounds.length,
+  }));
+  await page.route("**/api/library", (route) =>
+    route.fulfill({ json: { activities: games, role: "subscriber" } }),
+  );
+
+  await page.goto("/atividades");
+  await page.getByRole("button", { name: "Começar Atividade" }).click();
+  await page.getByRole("button", { name: "Animais", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Animais" })).toBeVisible();
+  await expect(page.getByText("Animais grandes")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Nível 2, bloqueado" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Jogar próxima rodada" }).click();
+
+  for (const index of [0, 1, 2]) {
+    for (const game of games) {
+      const { answer } = content[game.id].rounds[index];
+      await expect(
+        page.getByRole("img", { name: `Figura para imitar: ${answer}` }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: answer, exact: true }).click();
+      await page
+        .getByRole("button", { name: "Pratiquei esta palavra!" })
+        .click();
+      if (index === 0 && game === games[1]) {
+        await page.getByRole("button", { name: "Voltar à categoria" }).click();
+        await expect(
+          page.getByRole("button", { name: "Nível 1, concluído" }),
+        ).toContainText("2/2");
+        await expect(
+          page.getByRole("button", { name: "Nível 2, disponível" }),
+        ).toBeEnabled();
+        await page.reload();
+        await page.getByRole("button", { name: "Começar Atividade" }).click();
+        await page
+          .getByRole("button", { name: "Animais", exact: true })
+          .click();
+        await page.getByRole("button", { name: "Nível 2, disponível" }).click();
+      } else if (index !== 2 || game !== games[1]) {
+        await page.getByRole("button", { name: "Próxima rodada" }).click();
+      }
+    }
+  }
+  await expect(
+    page.getByRole("heading", { name: "Você completou a categoria!" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Voltar ao início" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Próxima rodada" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Escolher outra categoria" }).click();
+  await expect(
+    page.getByRole("button", { name: "Alimentos", exact: true }),
+  ).toBeVisible();
 });
 
 test("meta de tempo registra prática mas exclui pausa", async ({ page }) => {

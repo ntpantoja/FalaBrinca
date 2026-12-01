@@ -6,6 +6,7 @@ import {
 export type Progress = {
   stars: number;
   completed: Record<string, number>;
+  completedRounds: Record<string, true>;
   favorites: string[];
   lastActivity: string | null;
   history: { id: string; at: string }[];
@@ -15,6 +16,7 @@ export type Progress = {
 export const emptyProgress: Progress = {
   stars: 0,
   completed: {},
+  completedRounds: {},
   favorites: [],
   lastActivity: null,
   history: [],
@@ -47,6 +49,14 @@ export function readProgress(): Progress {
                     value > 0
                   );
                 },
+              ),
+            )
+          : {},
+      completedRounds:
+        p.completedRounds && typeof p.completedRounds === "object"
+          ? Object.fromEntries(
+              Object.entries(p.completedRounds).filter(
+                (entry): entry is [string, true] => entry[1] === true,
               ),
             )
           : {},

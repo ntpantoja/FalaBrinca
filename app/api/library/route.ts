@@ -7,7 +7,7 @@ export async function GET(request: Request) {
     const { data, error } = await db
       .from("learning_activities")
       .select(
-        "id,title,description,kind,emoji,color,minutes,category,difficulty,revision",
+        "id,title,description,kind,emoji,color,minutes,category,difficulty,revision,content",
       )
       .eq("published", true)
       .order("sort_order")
@@ -17,8 +17,12 @@ export async function GET(request: Request) {
         503,
         "A biblioteca está sendo preparada pelo responsável. Tente novamente em breve.",
       );
+    const activities = (data ?? []).map(({ content, ...activity }) => ({
+      ...activity,
+      roundCount: Array.isArray(content?.rounds) ? content.rounds.length : 0,
+    }));
     return NextResponse.json(
-      { activities: data, role },
+      { activities, role },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
