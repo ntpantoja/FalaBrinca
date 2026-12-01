@@ -101,6 +101,7 @@ export function MemoryActivity(props: DiscoveryProps) {
       onListen={listen}
       complete={complete}
       onNext={next}
+      finishLabel={props.finishLabel}
       paused={paused}
       feedback={feedback}
       onPaused={(value) => {

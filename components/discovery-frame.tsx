@@ -12,6 +12,7 @@ export type DiscoveryProps = {
   onAttempt: (word: string, correct: boolean) => void;
   onWord: (word: Choice) => void;
   onComplete: () => void;
+  finishLabel?: string;
   onPause: (value: boolean) => void;
 };
 export function DiscoveryFrame({
@@ -27,6 +28,7 @@ export function DiscoveryFrame({
   paused,
   onPaused,
   feedback,
+  finishLabel,
 }: {
   adventure: Adventure;
   step: number;
@@ -40,6 +42,7 @@ export function DiscoveryFrame({
   paused: boolean;
   onPaused: (value: boolean) => void;
   feedback: string;
+  finishLabel?: string;
 }) {
   return (
     <section className="discovery-game">
@@ -94,11 +97,13 @@ export function DiscoveryFrame({
         className="kids-action learned-action"
         disabled={!complete || paused}
         aria-label={
-          step === count - 1 ? "Ganhar minhas estrelas" : "Próxima descoberta"
+          step === count - 1
+            ? (finishLabel ?? "Ganhar minhas estrelas")
+            : "Próxima descoberta"
         }
         onClick={onNext}
       >
-        {step === count - 1 ? "⭐" : <ArrowRight size={30} />}
+        {step === count - 1 ? (finishLabel ?? "⭐") : <ArrowRight size={30} />}
       </button>
       {paused && (
         <div className="modal-backdrop">

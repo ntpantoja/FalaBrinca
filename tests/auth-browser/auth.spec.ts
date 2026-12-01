@@ -1591,6 +1591,16 @@ test("mistura as rodadas da categoria entre os cadeados até o final", async ({
   ).toBeDisabled();
   await page.getByRole("button", { name: "Jogar próxima rodada" }).click();
 
+  // A failed fetch must keep credit for the finished round and retry the next one.
+  await page.route(
+    `**/api/activities/${games[1].id}`,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: "Tente carregar a rodada novamente." },
+      }),
+    { times: 1 },
+  );
   for (const index of [0, 1, 2]) {
     for (const game of games) {
       const { answer } = content[game.id].rounds[index];
@@ -1598,25 +1608,25 @@ test("mistura as rodadas da categoria entre os cadeados até o final", async ({
         page.getByRole("img", { name: `Figura para imitar: ${answer}` }),
       ).toBeVisible();
       await page.getByRole("button", { name: answer, exact: true }).click();
-      await page
-        .getByRole("button", { name: "Pratiquei esta palavra!" })
-        .click();
-      if (index === 0 && game === games[1]) {
-        await page.getByRole("button", { name: "Voltar à categoria" }).click();
+      await page.getByRole("button", { name: "Próxima", exact: true }).click();
+      if (game === games[0]) {
+        await expect(page.locator(".kids-completion")).toHaveCount(0);
+        if (index === 0) {
+          await expect(page.getByRole("status")).toContainText(
+            "Tente carregar",
+          );
+          await page.getByRole("button", { name: "Tentar novamente" }).click();
+        }
+      } else if (index < 2) {
         await expect(
-          page.getByRole("button", { name: "Nível 1, concluído" }),
-        ).toContainText("2/2");
+          page.getByRole("heading", { name: `Nível ${index + 1} concluído!` }),
+        ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Nível 2, disponível" }),
-        ).toBeEnabled();
-        await page.reload();
-        await page.getByRole("button", { name: "Começar Atividade" }).click();
+          page.getByRole("button", { name: "Voltar ao início" }),
+        ).toHaveCount(0);
         await page
-          .getByRole("button", { name: "Animais", exact: true })
+          .getByRole("button", { name: `Começar nível ${index + 2}` })
           .click();
-        await page.getByRole("button", { name: "Nível 2, disponível" }).click();
-      } else if (index !== 2 || game !== games[1]) {
-        await page.getByRole("button", { name: "Próxima rodada" }).click();
       }
     }
   }

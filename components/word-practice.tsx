@@ -25,6 +25,7 @@ type Props = {
   onAttempt: (word: string, correct: boolean) => void;
   onWord: (word: Choice) => void;
   onComplete: () => void;
+  finishLabel?: string;
   onPause: (value: boolean) => void;
 };
 function shuffledChoices(choices: Choice[]) {
@@ -44,6 +45,7 @@ export function WordPractice({
   onAttempt,
   onWord,
   onComplete,
+  finishLabel,
   onPause,
 }: Props) {
   const [step, setStep] = useState(0);
@@ -231,8 +233,12 @@ export function WordPractice({
         onClick={done}
       >
         <ArrowRight size={32} aria-hidden="true" />
-        <span aria-hidden="true">⭐</span>
-        <span className="sr-only">Pratiquei esta palavra! ✨</span>
+        {finishLabel ?? (
+          <>
+            <span aria-hidden="true">⭐</span>
+            <span className="sr-only">Pratiquei esta palavra! ✨</span>
+          </>
+        )}
       </button>
       <div className="word-footer">
         <button

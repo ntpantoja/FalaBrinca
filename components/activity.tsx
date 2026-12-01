@@ -10,6 +10,7 @@ export function Activity({
   sound,
   onExit,
   onComplete,
+  finishLabel,
   onAttempt,
   onPause,
   voiceSettings,
@@ -19,6 +20,7 @@ export function Activity({
   sound: boolean;
   onExit: () => void;
   onComplete: (stars: number) => void;
+  finishLabel?: string;
   onAttempt?: (word: string, correct: boolean) => void;
   onPause?: (value: boolean) => void;
   voiceSettings?: { rate: number; volume: number };
@@ -291,12 +293,12 @@ export function Activity({
             className="primary picture-next"
             aria-label={
               step === count - 1
-                ? "Ganhar minhas estrelas"
+                ? (finishLabel ?? "Ganhar minhas estrelas")
                 : "Próxima descoberta"
             }
             onClick={next}
           >
-            {step === count - 1 ? "⭐" : "→"}
+            {step === count - 1 ? (finishLabel ?? "⭐") : "→"}
           </button>
         )}
       </div>

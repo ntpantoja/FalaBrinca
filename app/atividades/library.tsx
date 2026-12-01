@@ -89,9 +89,12 @@ export default function Library({
   const [game, setGame] = useState<
     (TrailItem & { content: ActivityContent }) | null
   >(null);
-  const [reward, setReward] = useState<{ stars: number; title: string } | null>(
-    null,
-  );
+  const [reward, setReward] = useState<{
+    stars: number;
+    title: string;
+    level?: number;
+  } | null>(null);
+  const [continuation, setContinuation] = useState<TrailItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const timing = useRef<Timing | null>(null);
@@ -186,6 +189,7 @@ export default function Library({
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setGame(null);
     setReward(null);
+    setContinuation(null);
     setView(next);
     setMessage("");
   }
@@ -236,6 +240,7 @@ export default function Library({
       gained.current = 0;
       setGame({ adventure, roundIndex, content: { ...data, rounds } });
       setReward(null);
+      setContinuation(null);
     } catch (e) {
       if (e instanceof SessionExpiredError) {
         window.location.replace("/conta?modo=login");
@@ -326,10 +331,28 @@ export default function Library({
     });
     finishSession();
     setGame(null);
-    setReward({
-      title: roundIndex === undefined ? a.title : categories[a.category],
-      stars,
-    });
+    if (roundIndex !== undefined) {
+      const matchesRound = (item: TrailItem) =>
+        item.adventure.id === a.id && item.roundIndex === roundIndex;
+      const levelIndex = levels.findIndex((level) =>
+        level.items.some(matchesRound),
+      );
+      const next = levels[levelIndex]?.pending.find(
+        (item) => !matchesRound(item),
+      );
+      if (next) {
+        setContinuation(next);
+        void start(next);
+        return;
+      }
+      setReward({
+        title: categories[a.category],
+        stars,
+        level: levelIndex + 1,
+      });
+      return;
+    }
+    setReward({ title: a.title, stars });
   }
   function chooseCategory(value: Category) {
     setCategory(value);
@@ -381,10 +404,13 @@ export default function Library({
     return {
       items,
       completed: items.length - pending.length,
+      pending,
       next: pending[0],
     };
   });
-  const nextActivity = levels.find((level) => level.next)?.next;
+  const nextLevel = levels.findIndex((level) => level.next);
+  const nextActivity = levels[nextLevel]?.next;
+  const finishLabel = game?.roundIndex === undefined ? undefined : "Próxima";
   const firstActivity = levels.find((level) => level.items.length)?.items[0];
   const featuredItem = nextActivity ?? (mixed ? undefined : firstActivity);
   const featuredActivity = featuredItem?.adventure;
@@ -394,9 +420,10 @@ export default function Library({
       {game ? (
         game.adventure.kind === "puzzle" || game.adventure.kind === "memory" ? (
           <NewGame
-            key={game.adventure.id}
+            key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
             adventure={game.adventure}
             content={game.content}
+            finishLabel={finishLabel}
             sound={progress.sound}
             voiceSettings={progress.practice}
             onExit={() => navigate("activities")}
@@ -407,9 +434,10 @@ export default function Library({
           />
         ) : game.adventure.kind === "figures" ? (
           <WordPractice
-            key={game.adventure.id}
+            key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
             adventure={game.adventure}
             content={game.content}
+            finishLabel={finishLabel}
             settings={progress.practice}
             sound={progress.sound}
             onExit={() => navigate("activities")}
@@ -421,9 +449,10 @@ export default function Library({
         ) : (
           <div className="kids-advanced">
             <Activity
-              key={game.adventure.id}
+              key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
               adventure={game.adventure}
               content={game.content}
+              finishLabel={finishLabel}
               sound={progress.sound}
               voiceSettings={progress.practice}
               onExit={() => navigate("activities")}
@@ -433,16 +462,32 @@ export default function Library({
             />
           </div>
         )
+      ) : continuation ? (
+        <div className="kids-feedback">
+          <p role="status">{busy ? "Carregando a próxima rodada…" : message}</p>
+          {!busy && (
+            <button
+              className="kids-action purple-action"
+              onClick={() => void start(continuation)}
+            >
+              Tentar novamente
+            </button>
+          )}
+        </div>
       ) : reward ? (
         <section className="kids-completion">
           <span>🎉</span>
           <h1>
             {categoryFinished
               ? "Você completou a categoria!"
-              : "Que bela descoberta!"}
+              : reward.level
+                ? `Nível ${reward.level} concluído!`
+                : "Que bela descoberta!"}
           </h1>
           <p>{reward.title}</p>
-          <strong className="reward-stars">⭐ +{reward.stars}</strong>
+          {!mixed && (
+            <strong className="reward-stars">⭐ +{reward.stars}</strong>
+          )}
           {nextActivity && (
             <button
               className="kids-action purple-action"
@@ -450,37 +495,43 @@ export default function Library({
               onClick={() => void start(nextActivity)}
             >
               <Play size={22} />
-              {mixed ? "Próxima rodada" : "Próxima atividade"}
+              {mixed ? `Começar nível ${nextLevel + 1}` : "Próxima atividade"}
             </button>
           )}
-          <button
-            className="kids-action outlined-action"
-            disabled={busy}
-            onClick={() =>
-              navigate(categoryFinished ? "categories" : "activities")
-            }
-          >
-            {categoryFinished
-              ? "Escolher outra categoria"
-              : "Voltar à categoria"}
-          </button>
+          {(!mixed || categoryFinished) && (
+            <>
+              <button
+                className="kids-action outlined-action"
+                disabled={busy}
+                onClick={() =>
+                  navigate(categoryFinished ? "categories" : "activities")
+                }
+              >
+                {categoryFinished
+                  ? "Escolher outra categoria"
+                  : "Voltar à categoria"}
+              </button>
+              <button
+                className="kids-action purple-action"
+                disabled={busy}
+                onClick={() => navigate("home")}
+              >
+                <Play size={22} />
+                Voltar ao início
+              </button>
+            </>
+          )}
           {message && <p role="status">{message}</p>}
-          <button
-            className="kids-action purple-action"
-            disabled={busy}
-            onClick={() => navigate("home")}
-          >
-            <Play size={22} />
-            Voltar ao início
-          </button>
-          <button
-            className="kids-action outlined-action"
-            disabled={busy}
-            onClick={() => navigate("progress")}
-          >
-            <BarChart3 size={21} />
-            Ver progresso
-          </button>
+          {!mixed && (
+            <button
+              className="kids-action outlined-action"
+              disabled={busy}
+              onClick={() => navigate("progress")}
+            >
+              <BarChart3 size={21} />
+              Ver progresso
+            </button>
+          )}
         </section>
       ) : view === "home" ? (
         <>
