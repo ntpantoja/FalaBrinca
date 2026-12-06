@@ -20,13 +20,11 @@ export default function Privacy() {
       </p>
       <h2>Quem trata os seus dados</h2>
       <p>
-        Controlador: [NOME / RAZÃO SOCIAL — a preencher]. CNPJ: [CNPJ — a
-        preencher]. Endereço: [ENDEREÇO — a preencher]. Canal de
-        atendimento: [E-MAIL DE ATENDIMENTO — confirmar se
-        suporte@falabrinca.com.br é atendido]. Encarregado de dados (LGPD):
-        [ENCARREGADO DE DADOS — a preencher]. Esses dados ainda são
-        provisórios e serão confirmados pelo proprietário antes da abertura
-        comercial.
+        Controlador: Neto Pantoja, pessoa física. CNPJ: não aplicável — o
+        controlador é pessoa física e não possui CNPJ. Endereço: a informar
+        pelo proprietário. Canal de atendimento: suporte@falabrinca.com.br.
+        Encarregado de dados (LGPD): Neto Pantoja, pessoa física, pelo
+        mesmo canal de atendimento.
       </p>
       <h2>Dados de crianças — proteção especial (LGPD, art. 14)</h2>
       <p>
@@ -57,10 +55,11 @@ export default function Privacy() {
       </p>
       <p>
         Estrelas, palavras praticadas, seleções, tempo ativo, sessões, metas
-        e favoritos ficam apenas neste navegador, não são sincronizados com
-        a conta e podem ser apagados na área dos adultos ou ao limpar os
-        dados do site. A voz das palavras é oferecida pelo
-        navegador/dispositivo e pode usar serviços do fabricante.
+        e favoritos são sincronizados com a sua conta quando há conexão; sem
+        conexão, ficam apenas neste navegador até a próxima sincronização e
+        podem ser apagados na área dos adultos ou ao limpar os dados do
+        site. A voz das palavras é oferecida pelo navegador/dispositivo e
+        pode usar serviços do fabricante.
       </p>
       <h2>Com quem compartilhamos</h2>
       <p>
