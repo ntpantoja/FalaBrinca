@@ -56,7 +56,8 @@ export default function AccountPage() {
   const [pending, setPending] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [account, setAccount] = useState<Account | null>(null);
-  const [loadingAccount, setLoadingAccount] = useState(false);
+  const [loadingAccount, setLoadingAccount] = useState(true);
+  const [checkoutConfirming, setCheckoutConfirming] = useState(false);
   const [profile, setProfile] = useState<FamilyProfile | null>(null);
   const [profileState, setProfileState] = useState<
     "loading" | "edit" | "ready" | "error"
@@ -70,13 +71,20 @@ export default function AccountPage() {
       const response = await authenticatedFetch("/api/account", {
         cache: "no-store",
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
+      const data: Account & { error?: unknown } = await response
+        .json()
+        .catch(() => ({}));
+      if (!response.ok)
+        throw new Error(
+          typeof data.error === "string" && data.error
+            ? data.error
+            : "Não foi possível consultar sua assinatura.",
+        );
       setAccount(data);
       return data;
     } catch (e) {
       setMessage(
-        e instanceof Error
+        e instanceof Error && e.message
           ? e.message
           : "Não foi possível consultar sua assinatura.",
       );
@@ -90,9 +98,16 @@ export default function AccountPage() {
       const response = await authenticatedFetch("/api/profile", {
         cache: "no-store",
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      setProfile(data.profile);
+      const data: { error?: unknown; profile?: FamilyProfile } = await response
+        .json()
+        .catch(() => ({}));
+      if (!response.ok)
+        throw new Error(
+          typeof data.error === "string" && data.error
+            ? data.error
+            : "Não foi possível carregar o perfil.",
+        );
+      setProfile(data.profile ?? null);
       if (data.profile) {
         setGuardian(data.profile.guardian_name);
         setChild(data.profile.child_first_name);
@@ -101,7 +116,9 @@ export default function AccountPage() {
     } catch (e) {
       setProfileState("error");
       setMessage(
-        e instanceof Error ? e.message : "Não foi possível carregar o perfil.",
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível carregar o perfil.",
       );
     }
   }
@@ -320,9 +337,16 @@ export default function AccountPage() {
           consent,
         }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      setProfile(data.profile);
+      const data: { error?: unknown; profile?: FamilyProfile } = await response
+        .json()
+        .catch(() => ({}));
+      if (!response.ok)
+        throw new Error(
+          typeof data.error === "string" && data.error
+            ? data.error
+            : "Não foi possível salvar.",
+        );
+      setProfile(data.profile ?? null);
       setProfileState("ready");
       setConsent(false);
       setMessage("Perfil salvo. Agora você pode confirmar sua assinatura.");
@@ -354,13 +378,21 @@ export default function AccountPage() {
               })
             : undefined,
       });
-      const data = await response.json();
+      const data: { error?: unknown; url?: string } = await response
+        .json()
+        .catch(() => ({}));
       if (!response.ok || !data.url)
-        throw new Error(data.error ?? "Pagamento indisponível.");
+        throw new Error(
+          typeof data.error === "string" && data.error
+            ? data.error
+            : "Pagamento indisponível.",
+        );
       window.location.assign(data.url);
     } catch (e) {
       setMessage(
-        e instanceof Error ? e.message : "Não foi possível continuar.",
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível continuar.",
       );
     } finally {
       setBusy(false);
@@ -404,15 +436,12 @@ export default function AccountPage() {
     }
   }
 
+  // An active subscriber stays on /conta: the account page is where they
+  // manage the subscription. Only the master account is sent to /admin.
   useEffect(() => {
-    if (
-      !managing &&
-      user &&
-      account?.active &&
-      (account.isMaster || profileState === "ready")
-    )
-      window.location.replace(account.isMaster ? "/admin" : "/atividades");
-  }, [managing, user?.id, account?.active, account?.isMaster, profileState]);
+    if (!managing && user && account?.isMaster)
+      window.location.replace("/admin");
+  }, [managing, user?.id, account?.isMaster]);
   useEffect(() => {
     if (account?.isMaster && window.location.hash === "#teste-compra")
       requestAnimationFrame(() =>
@@ -429,12 +458,22 @@ export default function AccountPage() {
     )
       return;
     let count = 0;
+    setCheckoutConfirming(true);
     const timer = setInterval(() => {
       count++;
       void refresh();
-      if (count >= 8) clearInterval(timer);
+      if (count >= 8) {
+        clearInterval(timer);
+        setCheckoutConfirming(false);
+        setMessage(
+          "Ainda estamos confirmando seu pagamento. Atualize o status.",
+        );
+      }
     }, 2000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      setCheckoutConfirming(false);
+    };
   }, [user?.id, account?.active]);
   if (connectionError)
     return (
@@ -714,15 +753,20 @@ export default function AccountPage() {
                   </p>
                 )}
                 {!account?.active && (
-                  <button
-                    className="entry-link"
-                    disabled={busy || loadingAccount}
-                    onClick={() => void refresh()}
-                  >
-                    Atualizar status do pagamento
-                  </button>
+                  <>
+                    {checkoutConfirming && (
+                      <p role="status">Confirmando seu pagamento…</p>
+                    )}
+                    <button
+                      className="entry-link"
+                      disabled={busy || loadingAccount}
+                      onClick={() => void refresh()}
+                    >
+                      Atualizar status do pagamento
+                    </button>
+                  </>
                 )}
-                {account?.active && managing && (
+                {account?.active && (
                   <Link
                     className="kids-action purple-action"
                     href="/atividades"
@@ -992,6 +1036,10 @@ export default function AccountPage() {
             Até três dispositivos cadastrados por conta. Nos planos recorrentes,
             cancelar a renovação mantém o acesso pelo período pago. O anual é
             cobrado de uma vez, sem parcelamento.
+          </p>
+          <p>
+            Seu progresso fica neste aparelho. Trocar de celular ou tablet zera
+            as estrelas.
           </p>
           <button
             className="kids-action purple-action"

@@ -66,15 +66,13 @@ export function WordPractice({
   const advancing = useRef(false);
   const round = content.rounds[step];
   const target = round.choices.find((c) => c.name === round.answer)!;
-  const { speak, stop } = useActivityAudio(
-    sound,
-    settings.volume,
-    settings.rate,
-  );
+  const { speakInstruction, speakWord, audioError, stop } =
+    useActivityAudio(sound, settings.volume, settings.rate);
   useEffect(() => {
-    speak(
-      `${round.answer}. Repita comigo: ${round.answer}. Agora escolha o desenho igual ao de cima.`,
+    speakWord(
       target.audio_url,
+      round.answer,
+      "Repita comigo. Agora escolha o desenho igual ao de cima.",
     );
     return stop;
   }, [step, sound]);
@@ -97,11 +95,11 @@ export function WordPractice({
       }
       setStage("success");
       setFeedback("Isso! Você encontrou a figura.");
-      speak(`Isso! ${round.answer}.`, target.audio_url);
+      speakWord(target.audio_url, round.answer, `Isso! ${round.answer}.`);
     } else {
       setStage("retry");
       setFeedback("Vamos tentar de novo?");
-      speak("Vamos tentar outra figura, sem pressa.");
+      speakInstruction("Vamos tentar outra figura, sem pressa.");
     }
   }
   function done() {
@@ -170,7 +168,7 @@ export function WordPractice({
         aria-label={`Figura para imitar: ${round.answer}`}
       >
         <Picture choice={target} />
-        {settings.showLabels && (
+        {(settings.showLabels || !sound || audioError) && (
           <div className="word-caption">
             {round.answer.charAt(0) + round.answer.slice(1).toLowerCase()}
           </div>
@@ -215,10 +213,7 @@ export function WordPractice({
           aria-label="Ouvir a palavra"
           disabled={!sound}
           onClick={() =>
-            speak(
-              `${round.answer}. Repita comigo: ${round.answer}.`,
-              target.audio_url,
-            )
+            speakWord(target.audio_url, round.answer, "Repita comigo.")
           }
         >
           <Volume2 size={29} />
@@ -229,7 +224,7 @@ export function WordPractice({
           aria-label="Minha vez de repetir, sem gravação"
           onClick={() => {
             setMyTurn(true);
-            speak(
+            speakInstruction(
               `Agora é sua vez de falar: ${round.answer}. Não estamos gravando sua voz.`,
             );
           }}
@@ -238,10 +233,12 @@ export function WordPractice({
         </button>
       </div>
       <p className="word-status" role="status">
-        {feedback ||
-          (myTurn
-            ? "Sua vez de falar. Não gravamos sua voz."
-            : "Ouça, repita e escolha abaixo o desenho igual ao de cima.")}
+        {audioError
+          ? `Sem som agora: ${audioError}`
+          : feedback ||
+            (myTurn
+              ? "Sua vez de falar. Não gravamos sua voz."
+              : "Ouça, repita e escolha abaixo o desenho igual ao de cima.")}
       </p>
       <button
         className={`kids-action learned-action${stage === "retry" ? " retry-action" : ""}`}

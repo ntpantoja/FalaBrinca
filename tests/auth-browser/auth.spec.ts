@@ -328,7 +328,8 @@ for (const activity of catalog)
           ).reduce((sum, day) => sum + day.activities, 0);
         }),
       )
-      .toBe(1);
+      // One completed trail round counts as 1 finished activity (G8).
+      .toBe(content[activity.id].rounds.length);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -547,7 +548,7 @@ async function paidApp(page: Page) {
     return route.fulfill({ json: content[id] });
   });
 }
-test("pagamento confirmado encaminha automaticamente ao painel — checkout e serviços simulados", async ({
+test("pagamento confirmado mostra o acesso e o retorno ao aplicativo — checkout e serviços simulados", async ({
   page,
 }) => {
   await paidApp(page);
@@ -565,6 +566,11 @@ test("pagamento confirmado encaminha automaticamente ao painel — checkout e se
   });
   await page.goto("/conta");
   await page.getByRole("button", { name: "Assinar por R$ 20,00/mês" }).click();
+  await page.waitForURL("**/conta?checkout=success");
+  // The subscriber stays on /conta after payment; entry is one visible tap.
+  await page
+    .getByRole("link", { name: "Voltar ao aplicativo →", exact: true })
+    .click();
   await page.waitForURL("**/atividades");
   await expect(
     page.getByRole("button", { name: "Começar Atividade", exact: true }),
@@ -747,7 +753,14 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
         (window as unknown as { testSpoken: string[] }).testSpoken.join(" "),
       ),
     )
-    .toContain("LÁPIS. Repita comigo: LÁPIS.");
+    .toContain("LÁPIS");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { testSpoken: string[] }).testSpoken.join(" "),
+      ),
+    )
+    .toContain("Repita comigo");
   const next = page.getByRole("button", { name: "Pratiquei esta palavra!" });
   await expect(next).toBeDisabled();
   await options.getByRole("button", { name: "LIVRO", exact: true }).click();

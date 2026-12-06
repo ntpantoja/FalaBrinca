@@ -7,7 +7,7 @@ export type DiscoveryProps = {
   adventure: Adventure;
   content: ActivityContent;
   sound: boolean;
-  voiceSettings: { volume: number; rate: number };
+  voiceSettings: { volume: number; rate: number; showLabels?: boolean };
   onExit: () => void;
   onAttempt: (word: string, correct: boolean) => void;
   onWord: (word: Choice) => void;

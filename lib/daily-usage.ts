@@ -7,6 +7,14 @@ export function practiceDay(time = Date.now()) {
     timeZone: "America/Sao_Paulo",
   });
 }
+/**
+ * "Atividade concluída", uma só definição para as metas diárias: uma rodada
+ * de trilha concluída vale 1, em modo misto e em modo de atividade inteira,
+ * e repetir uma rodada concluída conta de novo. Quem chama `creditPractice`
+ * com `completed=true` é `complete()` em app/atividades/library.tsx — uma
+ * vez por rodada em modo misto, e uma vez por rodada da atividade em modo
+ * de atividade inteira — nunca por tentativa, peça ou clique.
+ */
 export function creditPractice(
   usage: DailyUsage,
   end: number,

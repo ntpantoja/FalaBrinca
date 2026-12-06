@@ -8,7 +8,7 @@ export function Picture({ choice }: { choice: Choice }) {
     <img
       className="activity-image"
       src={choice.image_url}
-      alt=""
+      alt={choice.name}
       draggable={false}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

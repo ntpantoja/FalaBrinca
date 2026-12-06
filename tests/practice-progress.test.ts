@@ -68,6 +68,58 @@ test("progresso sem versão da regra é marcado como regra antiga", () => {
   assert.equal(readPractice({ ruleVersion: 2, legacyStars: 5 }).legacyStars, 5);
   assert.equal(readPractice(undefined).ruleVersion, COUNTING_RULE_VERSION);
 });
+test("precisão usa os contadores agregados quando as tentativas são cortadas", () => {
+  const at = "2026-10-28T15:00:00Z";
+  assert.deepEqual(
+    selectionSummary([{ at, word: "GATO", correct: true }], {
+      totalAttempts: 2500,
+      totalCorrect: 2000,
+    }),
+    { correct: 2000, total: 2500, percent: 80 },
+  );
+  // Sem contadores, o vetor continua valendo.
+  assert.deepEqual(
+    selectionSummary([{ at, word: "GATO", correct: true }]),
+    { correct: 1, total: 1, percent: 100 },
+  );
+});
+test("evolução semanal separa palavras novas das revisadas", () => {
+  const chart = weeklyCounts(
+    {
+      gato: {
+        word: "GATO",
+        emoji: "🐱",
+        category: "animals",
+        at: "2026-10-27T15:00:00Z",
+      },
+      bola: {
+        word: "BOLA",
+        emoji: "⚽",
+        category: "objects",
+        at: "2026-10-28T15:00:00Z",
+      },
+    },
+    new Date("2026-10-28T16:00:00Z"),
+    [
+      { at: "2026-10-28T15:00:00Z", word: "GATO", correct: true },
+      { at: "2026-10-28T15:05:00Z", word: "GATO", correct: false },
+      { at: "2026-10-28T15:10:00Z", word: "BOLA", correct: true },
+    ],
+  );
+  assert.equal(chart.find((d) => d.key === "2026-10-27")?.count, 1);
+  assert.equal(chart.find((d) => d.key === "2026-10-27")?.reviewed, 0);
+  assert.equal(chart.find((d) => d.key === "2026-10-28")?.count, 1);
+  assert.equal(chart.find((d) => d.key === "2026-10-28")?.reviewed, 1);
+});
+test("contadores agregados sobrevivem à leitura e rejeitam valores inválidos", () => {
+  assert.equal(readPractice({}).totalAttempts, 0);
+  assert.equal(readPractice({}).totalCorrect, 0);
+  const safe = readPractice({ totalAttempts: 2500, totalCorrect: 2000 });
+  assert.equal(safe.totalAttempts, 2500);
+  assert.equal(safe.totalCorrect, 2000);
+  assert.equal(readPractice({ totalAttempts: -1, totalCorrect: "x" }).totalAttempts, 0);
+  assert.equal(readPractice({ totalAttempts: 5, totalCorrect: 9 }).totalCorrect, 5);
+});
 test("recompensas respeitam a linha inicial e só podem ser registradas uma vez", () => {
   const goal = {
     id: "1",

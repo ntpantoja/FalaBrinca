@@ -24,6 +24,10 @@ export type PracticeData = {
   dailyPlan: { minutes: number | null; activities: number | null };
   dailyUsage: Record<string, { milliseconds: number; activities: number }>;
   attempts: SelectionAttempt[];
+  /** Totals for all time. The `attempts` array is capped at 2.000 entries,
+   * so accuracy must be computed from these counters, not from the array. */
+  totalAttempts: number;
+  totalCorrect: number;
   words: Record<string, PracticedWord>;
   sessions: PracticeSession[];
   goals: RewardGoal[];
@@ -52,6 +56,8 @@ export const emptyPractice: PracticeData = {
   dailyPlan: { minutes: null, activities: null },
   dailyUsage: {},
   attempts: [],
+  totalAttempts: 0,
+  totalCorrect: 0,
   words: {},
   sessions: [],
   goals: [],
@@ -117,14 +123,24 @@ export function recordPracticedWord(
 export function wordKey(word: string) {
   return word.trim().normalize("NFC").toLocaleLowerCase("pt-BR");
 }
-export function selectionSummary(attempts: SelectionAttempt[]) {
-  const correct = attempts.filter((a) => a.correct).length;
+export function selectionSummary(
+  attempts: SelectionAttempt[],
+  totals?: { totalAttempts?: number; totalCorrect?: number },
+) {
+  // Prefer the aggregate counters: the stored attempts are capped, so the
+  // array alone would silently change "lifetime" accuracy over time.
+  const total =
+    totals?.totalAttempts && totals.totalAttempts > 0
+      ? totals.totalAttempts
+      : attempts.length;
+  const correct =
+    totals?.totalAttempts && totals.totalAttempts > 0
+      ? Math.min(totals.totalCorrect ?? 0, totals.totalAttempts)
+      : attempts.filter((a) => a.correct).length;
   return {
     correct,
-    total: attempts.length,
-    percent: attempts.length
-      ? Math.round((correct / attempts.length) * 100)
-      : 0,
+    total,
+    percent: total ? Math.round((correct / total) * 100) : 0,
   };
 }
 /** Precisão por tentativa (clique) só do dia atual, no horário de Brasília. */
@@ -137,9 +153,15 @@ export function dailySelectionSummary(
     attempts.filter((a) => todayKey(new Date(a.at)) === day),
   );
 }
+/**
+ * Weekly chart data: `count` is words first practiced that day (new) and
+ * `reviewed` is words attempted again that day after having been practiced
+ * on an earlier day. Attempts are optional; without them reviewed is 0.
+ */
 export function weeklyCounts(
   words: Record<string, PracticedWord>,
   now = new Date(),
+  attempts: SelectionAttempt[] = [],
 ) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
@@ -147,9 +169,23 @@ export function weeklyCounts(
     month: "2-digit",
     day: "2-digit",
   });
+  const firstDay = (word: string) => {
+    const entry = words[wordKey(word)];
+    return entry ? formatter.format(new Date(entry.at)) : null;
+  };
   return Array.from({ length: 7 }, (_, i) => {
     const date = new Date(now.getTime() - (6 - i) * 86400000);
     const key = formatter.format(date);
+    const reviewed = new Set(
+      attempts
+        .filter(
+          (a) =>
+            formatter.format(new Date(a.at)) === key &&
+            firstDay(a.word) !== null &&
+            (firstDay(a.word) as string) < key,
+        )
+        .map((a) => wordKey(a.word)),
+    ).size;
     return {
       label: date
         .toLocaleDateString("pt-BR", {
@@ -161,6 +197,7 @@ export function weeklyCounts(
       count: Object.values(words).filter(
         (w) => formatter.format(new Date(w.at)) === key,
       ).length,
+      reviewed,
     };
   });
 }
@@ -178,6 +215,8 @@ export function readPractice(input: unknown): PracticeData {
     typeof n === "number" && Number.isInteger(n) && n > 0 && n <= max
       ? n
       : null;
+  const total = (n: unknown) =>
+    typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : 0;
   const usage =
     p.dailyUsage && typeof p.dailyUsage === "object"
       ? Object.entries(p.dailyUsage)
@@ -211,6 +250,8 @@ export function readPractice(input: unknown): PracticeData {
           )
           .slice(-2000)
       : [],
+    totalAttempts: total(p.totalAttempts),
+    totalCorrect: Math.min(total(p.totalCorrect), total(p.totalAttempts)),
     words:
       p.words && typeof p.words === "object"
         ? Object.fromEntries(
