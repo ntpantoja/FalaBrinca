@@ -699,8 +699,8 @@ export default function Library({
             </div>
           </section>
           <p className="practice-disclaimer">
-            Seu progresso fica neste aparelho. Trocar de celular ou tablet zera
-            as estrelas.
+            Seu progresso fica salvo na sua conta e acompanha você em todos os
+            aparelhos.
           </p>
           <div className="home-actions">
             <button

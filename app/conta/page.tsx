@@ -1049,8 +1049,8 @@ export default function AccountPage() {
             cobrado de uma vez, sem parcelamento.
           </p>
           <p>
-            Seu progresso fica neste aparelho. Trocar de celular ou tablet zera
-            as estrelas.
+            Seu progresso fica salvo na sua conta e acompanha você em todos os
+            aparelhos.
           </p>
           <button
             className="kids-action purple-action"
