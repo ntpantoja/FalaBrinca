@@ -39,7 +39,13 @@ import {
 } from "../../lib/catalog";
 import { browserAuth } from "../../lib/supabase-browser";
 import { emptyProgress, readProgress, type Progress } from "../../lib/progress";
-import { wordKey } from "../../lib/practice-progress";
+import {
+  COUNTING_RULE_VERSION,
+  creditRoundStar,
+  recordPracticedWord,
+  todayKey,
+  wordKey,
+} from "../../lib/practice-progress";
 const icons: Record<Category, string> = {
   animals: "🐾",
   foods: "🍎",
@@ -323,31 +329,50 @@ export default function Library({
       },
     }));
   }
+  /**
+   * Regra única de contagem (lib/practice-progress.ts): 1 estrela por rodada
+   * concluída com acerto; 0 estrela extra por repetir a mesma palavra no
+   * mesmo dia. A palavra conta como praticada na primeira seleção correta
+   * (recordWord), não no botão "Próxima"/"Pratiquei".
+   * Estrelas antigas (regra anterior) são mantidas: na primeira prática sob
+   * a regra nova, o total atual fica guardado em legacyStars.
+   */
+  function stampPractice(p: Progress) {
+    return p.practice.ruleVersion < COUNTING_RULE_VERSION
+      ? {
+          ...p.practice,
+          ruleVersion: COUNTING_RULE_VERSION,
+          legacyStars: p.stars,
+        }
+      : p.practice;
+  }
+  function recordWord(word: Choice) {
+    if (!game) return;
+    const a = game.adventure;
+    setProgress((p) => ({
+      ...p,
+      practice: recordPracticedWord(stampPractice(p), word, a.category),
+    }));
+  }
   function practiced(word: Choice) {
     if (!game) return;
     const a = game.adventure;
-    gained.current++;
-    setProgress((p) => ({
-      ...p,
-      stars: p.stars + 1,
-      practice: {
-        ...p.practice,
-        words: {
-          ...p.practice.words,
-          [wordKey(word.name)]: p.practice.words[wordKey(word.name)] ?? {
-            word: word.name,
-            emoji: word.emoji,
-            category: a.category,
-            at: new Date().toISOString(),
-          },
-        },
-      },
-    }));
+    // 0 estrela extra se a palavra já rendeu estrela hoje.
+    if (progress.practice.starredWords[wordKey(word.name)] !== todayKey())
+      gained.current++;
+    setProgress((p) => {
+      const credited = creditRoundStar(stampPractice(p), word.name);
+      return {
+        ...p,
+        stars: p.stars + (credited.awarded ? 1 : 0),
+        practice: recordPracticedWord(credited.practice, word, a.category),
+      };
+    });
   }
-  function complete(advancedStars = 0) {
+  function complete() {
     if (!game) return;
     const a = game.adventure;
-    const stars = gained.current + advancedStars;
+    const stars = gained.current;
     const { roundIndex } = game;
     // G8: "atividade concluída" = uma rodada de trilha concluída. In mixed
     // mode complete() runs once per round (1 credit); in whole-activity mode
@@ -374,7 +399,6 @@ export default function Library({
         dailyUsage = creditPractice(dailyUsage, Date.now(), 0, true);
       return {
         ...p,
-        stars: p.stars + advancedStars,
         completedRounds,
         practice: {
           ...p.practice,
@@ -445,17 +469,15 @@ export default function Library({
       if (roundIndex < (adventure.roundCount ?? 0))
         rounds.push({ adventure, roundIndex });
 
-  const perLevel = Math.floor(rounds.length / difficulties.length);
-  const remainder = rounds.length % difficulties.length;
-  let offset = 0;
+  // Trilha: cada nível é uma faixa de dificuldade (1 = iniciante,
+  // 2 = intermediário, 3 = avançado), não um terço arbitrário da lista.
+  const difficultyNames = ["Iniciante", "Intermediário", "Avançado"] as const;
   const levels = difficulties.map((difficulty, index) => {
-    const quota = perLevel + (index < remainder ? 1 : 0);
     const items = mixed
-      ? rounds.slice(offset, offset + quota)
+      ? rounds.filter(({ adventure }) => adventure.difficulty === difficulty)
       : sorted
           .filter((a) => a.difficulty === difficulty)
           .map((adventure): TrailItem => ({ adventure }));
-    offset += quota;
     const pending = items.filter(
       ({ adventure, roundIndex }) =>
         !progress.completed[adventure.id] &&
@@ -490,6 +512,7 @@ export default function Library({
             onExit={() => navigate("activities")}
             onAttempt={attempt}
             onWord={practiced}
+            onWordPracticed={recordWord}
             onComplete={() => complete()}
             onPause={updateTiming}
           />
@@ -504,6 +527,7 @@ export default function Library({
             onExit={() => navigate("activities")}
             onAttempt={attempt}
             onWord={practiced}
+            onWordPracticed={recordWord}
             onComplete={() => complete()}
             onPause={updateTiming}
           />
@@ -518,6 +542,8 @@ export default function Library({
               voiceSettings={progress.practice}
               onExit={() => navigate("activities")}
               onAttempt={attempt}
+              onWord={practiced}
+              onWordPracticed={recordWord}
               onPause={updateTiming}
               onComplete={complete}
             />
@@ -542,7 +568,7 @@ export default function Library({
             {categoryFinished
               ? "Você completou a categoria!"
               : reward.level
-                ? `Nível ${reward.level} concluído!`
+                ? `Trilha — Nível ${reward.level} concluído!`
                 : "Que bela descoberta!"}
           </h1>
           <p>{reward.title}</p>
@@ -612,7 +638,7 @@ export default function Library({
             <div>
               <h2>Olá, {name}! 👋</h2>
               <p>
-                Nível {level} · {progress.stars} ⭐
+                Nível do explorador {level} · {progress.stars} ⭐
               </p>
             </div>
             <div
@@ -620,7 +646,7 @@ export default function Library({
               style={{
                 background: `conic-gradient(#8250e5 ${levelPercent}%, #edf1f6 0)`,
               }}
-              aria-label={`${levelPercent}% do próximo nível`}
+              aria-label={`${levelPercent}% do próximo nível do explorador`}
             >
               <span>{levelPercent}</span>
             </div>
@@ -722,49 +748,67 @@ export default function Library({
             }}
           />
           {firstActivity && (
-            <div
-              className="kids-levels"
-              role="group"
-              aria-label="Níveis da categoria"
-            >
-              {levels.map((level, index) => {
-                const unavailable = !level.items.length;
-                const locked = levels
-                  .slice(0, index)
-                  .some((previous) => previous.next);
-                const finished = level.items.length > 0 && !level.next;
-                const status = unavailable
-                  ? "sem atividades"
-                  : locked
-                    ? "bloqueado"
-                    : finished
-                      ? "concluído"
-                      : "disponível";
-                return (
-                  <button
-                    key={index}
-                    className="kids-level"
-                    disabled={
-                      busy || unavailable || locked || (mixed && finished)
-                    }
-                    aria-label={`Nível ${index + 1}, ${status}`}
-                    onClick={() => void start(level.next ?? level.items[0])}
-                  >
-                    {locked || unavailable ? (
-                      <Lock size={20} />
-                    ) : finished ? (
-                      <Check size={20} />
-                    ) : (
-                      <span aria-hidden="true">⭐</span>
-                    )}
-                    <strong>{index + 1}</strong>
-                    <small>
-                      {level.completed}/{level.items.length}
-                    </small>
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <div
+                className="kids-levels"
+                role="group"
+                aria-label="Trilha — níveis da categoria"
+              >
+                {levels.map((level, index) => {
+                  const unavailable = !level.items.length;
+                  const locked = levels
+                    .slice(0, index)
+                    .some((previous) => previous.next);
+                  const finished = level.items.length > 0 && !level.next;
+                  const status = unavailable
+                    ? "sem atividades"
+                    : locked
+                      ? "bloqueado"
+                      : finished
+                        ? "concluído"
+                        : "disponível";
+                  const unit = mixed
+                    ? "rodadas"
+                    : format === "puzzle"
+                      ? "quebra-cabeças"
+                      : format === "memory"
+                        ? "jogos de memória"
+                        : "atividades";
+                  return (
+                    <button
+                      key={index}
+                      className="kids-level"
+                      disabled={
+                        busy || unavailable || locked || (mixed && finished)
+                      }
+                      aria-label={`Trilha — Nível ${index + 1}, ${status}`}
+                      onClick={() => void start(level.next ?? level.items[0])}
+                    >
+                      {locked || unavailable ? (
+                        <Lock size={20} />
+                      ) : finished ? (
+                        <Check size={20} />
+                      ) : (
+                        <span aria-hidden="true">⭐</span>
+                      )}
+                      <strong>{index + 1}</strong>
+                      <small>{difficultyNames[index]}</small>
+                      {unavailable ? (
+                        <small>Nenhuma atividade neste nível.</small>
+                      ) : (
+                        <small>
+                          {level.completed} de {level.items.length} {unit}
+                        </small>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="trail-explainer">
+                Para desbloquear, conclua o nível anterior. Não é preciso
+                acertar de primeira: errar faz parte.
+              </p>
+            </>
           )}
           {featuredItem && featuredActivity && (
             <article className="kids-card kids-activity-card">

@@ -311,7 +311,8 @@ for (const activity of catalog)
         .click();
     }
     await expect(page.locator(".reward-stars")).toContainText(
-      activity.kind === "memory" ? "+9" : "+3",
+      // Regra única (PR-3): 1 estrela por rodada em todos os jogos.
+      "+3",
     );
     await expect
       .poll(() =>

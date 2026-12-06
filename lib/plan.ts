@@ -1,3 +1,4 @@
+export const TRIAL_PERIOD_DAYS = 7;
 export const PLANS = {
   monthly: {
     amount: 2000,
@@ -5,7 +6,8 @@ export const PLANS = {
     interval: "month",
     label: "R$ 20,00",
     name: "Mensal",
-    description: "R$ 20 por mês. Renovação automática até cancelar.",
+    description:
+      "7 dias grátis, depois R$ 20 por mês. Renovação automática até cancelar.",
     env: "STRIPE_PRICE_ID",
     mode: "subscription",
   },
@@ -16,7 +18,7 @@ export const PLANS = {
     label: "R$ 200,00",
     name: "Anual com renovação",
     description:
-      "R$ 200 por ano, cobrados de uma vez, sem parcelamento. Renovação anual automática até cancelar. Equivale a aproximadamente R$ 16,67/mês.",
+      "7 dias grátis, depois R$ 200 por ano, cobrados de uma vez, sem parcelamento. Renovação anual automática até cancelar. Equivale a aproximadamente R$ 16,67/mês.",
     env: "STRIPE_ANNUAL_PRICE_ID",
     mode: "subscription",
   },

@@ -10,9 +10,12 @@ export default function Information() {
         <br />e assinatura
       </h1>
       <p>
-        Informações da versão inicial. Antes da abertura comercial, o
-        responsável pelo serviço deverá publicar sua identificação e canal de
-        atendimento e revisar os termos e a política de privacidade completos.
+        Os <Link href="/termos">Termos de Uso</Link> e a{" "}
+        <Link href="/privacidade">Política de Privacidade</Link> completos
+        estão publicados nestas páginas. A identificação jurídica do
+        responsável pelo serviço e o canal de atendimento ainda estão sendo
+        confirmados pelo proprietário — veja a seção “Quem é o responsável
+        pelo FalaBrinca” abaixo.
       </p>
       <h2>Uma experiência educativa</h2>
       <p>
@@ -42,13 +45,21 @@ export default function Information() {
         aparecem nessa etapa.
       </p>
       <p>
+        Os dois planos começam com 7 dias grátis, depois R$ 20,00/mês ou
+        R$ 200,00/ano. Cancele quando quiser, sem pagar nada no teste. Durante
+        o teste, o acesso à biblioteca já está liberado e nenhum valor é
+        cobrado; se não cancelar até o fim dos 7 dias, a cobrança do plano
+        escolhido começa automaticamente.
+      </p>
+      <p>
         O acesso às atividades exige cadastro/login e assinatura ativa ou passe
         antigo de 12 meses válido. Cada conta pode cadastrar até três
         dispositivos; cada navegador ou perfil conta como um dispositivo. É
         possível desconectar aparelhos pela tela Dispositivos. As verificações
         no servidor bloqueiam novas consultas de atividades em aparelhos
-        desconectados. A biblioteca é organizada por animais, objetos e
-        alimentos, em três níveis de dificuldade. O proprietário pode atualizar
+        desconectados. A biblioteca é organizada em oito categorias —
+        Animais, Alimentos, Cores, Objetos, Emoções, Transportes, Ações e
+        Natureza —, em três níveis de dificuldade. O proprietário pode atualizar
         o conteúdo. O cancelamento é feito em Minha conta → Gerenciar assinatura
         e cancelamento. Ao cancelar a renovação, você mantém acesso pelo período
         já pago. Falhas de pagamento podem suspender o conteúdo de assinantes.
@@ -77,6 +88,16 @@ export default function Information() {
         esse controle. Supabase, Stripe e a hospedagem tratam dados conforme
         suas próprias políticas. A voz das palavras é oferecida pelo
         navegador/dispositivo e pode usar serviços do fabricante.
+      </p>
+      <h2>Quem é o responsável pelo FalaBrinca</h2>
+      <p>
+        Responsável pelo serviço: [NOME / RAZÃO SOCIAL — a preencher]. CNPJ:
+        [CNPJ — a preencher]. Endereço: [ENDEREÇO — a preencher]. Canal de
+        atendimento: [E-MAIL DE ATENDIMENTO — confirmar se
+        suporte@falabrinca.com.br é atendido]. Esses dados ainda são
+        provisórios e serão confirmados pelo proprietário antes da abertura
+        comercial. Para dúvidas sobre assinatura, cancelamento e reembolso,
+        consulte também os <Link href="/termos">Termos de Uso</Link>.
       </p>
       <h2>Instalação e conexão</h2>
       <p>

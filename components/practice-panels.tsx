@@ -25,6 +25,10 @@ import { emptyProgress, type Progress } from "../lib/progress";
 import {
   emptyPractice,
   selectionSummary,
+  dailySelectionSummary,
+  COUNTING_RULE,
+  COUNTING_RULE_VERSION,
+  COUNTING_RULE_LEGACY_NOTE,
   weeklyCounts,
   canRedeem,
   type RewardGoal,
@@ -204,6 +208,13 @@ export function ProgressPanel({
     progress.practice.attempts,
     progress.practice,
   );
+  const todayStats = dailySelectionSummary(progress.practice.attempts);
+  const legacyNote =
+    progress.practice.legacyStars > 0
+      ? `${progress.practice.legacyStars} estrelas foram contadas pela regra anterior.`
+      : progress.practice.ruleVersion < COUNTING_RULE_VERSION
+        ? COUNTING_RULE_LEGACY_NOTE
+        : null;
   function add() {
     if (
       !title.trim() ||
@@ -255,8 +266,14 @@ export function ProgressPanel({
         <div>
           <h2>Taxa de acerto</h2>
           <p>
-            {stats.correct} de {stats.total} seleções de figuras
+            {stats.correct} de {stats.total} tentativas (cliques) desde o
+            início
           </p>
+          <p>
+            Hoje: {todayStats.correct} de {todayStats.total} tentativas (
+            {todayStats.percent}%)
+          </p>
+          {legacyNote && <small>{legacyNote}</small>}
           <small>
             <TrendingUp size={15} />
             Cada tentativa é uma descoberta.
@@ -557,7 +574,7 @@ export function ParentsPanel({
           [
             <Target key="level" />,
             Math.floor(progress.stars / 10) + 1,
-            "Nível",
+            "Nível do explorador",
           ],
           [
             <TrendingUp key="words" />,
@@ -577,6 +594,23 @@ export function ParentsPanel({
         <h2>Evolução semanal 📈</h2>
         <p>Palavras novas e palavras revisadas na semana.</p>
         <WeeklyChart progress={progress} />
+      </section>
+      <section className="kids-card family-tips">
+        <h2>Como contam as estrelas ⭐</h2>
+        <p>{COUNTING_RULE}</p>
+        <p>
+          Para desbloquear, conclua o nível anterior. Não é preciso acertar
+          de primeira: errar faz parte. A trilha tem 3 níveis: 1 iniciante, 2
+          intermediário e 3 avançado.
+        </p>
+        {progress.practice.legacyStars > 0 ? (
+          <p>
+            {progress.practice.legacyStars} estrelas foram contadas pela
+            regra anterior e foram mantidas.
+          </p>
+        ) : progress.practice.ruleVersion < COUNTING_RULE_VERSION ? (
+          <p>{COUNTING_RULE_LEGACY_NOTE}</p>
+        ) : null}
       </section>
       <section className="kids-card family-tips">
         <h2>Uma rotina leve 🌱</h2>

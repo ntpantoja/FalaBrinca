@@ -612,7 +612,11 @@ export default function AccountPage() {
                         onChange={(e) => setConsent(e.target.checked)}
                       />
                       Tenho mais de 18 anos e autorização legal para cadastrar o
-                      primeiro nome da criança, conforme as{" "}
+                      primeiro nome da criança, conforme a{" "}
+                      <Link href="/privacidade">
+                        Política de Privacidade
+                      </Link>{" "}
+                      e as{" "}
                       <Link href="/informacoes">
                         informações de privacidade
                       </Link>
@@ -947,7 +951,10 @@ export default function AccountPage() {
                 {mode === "signup" && (
                   <label className="checkbox">
                     <input type="checkbox" required />
-                    Tenho mais de 18 anos e li as{" "}
+                    Tenho mais de 18 anos e li os{" "}
+                    <Link href="/termos">Termos de Uso</Link>, a{" "}
+                    <Link href="/privacidade">Política de Privacidade</Link>{" "}
+                    e as{" "}
                     <Link href="/informacoes">
                       informações de uso, privacidade e assinatura
                     </Link>
@@ -1013,6 +1020,12 @@ export default function AccountPage() {
               );
             })}
           </fieldset>
+          <p>
+            <strong>
+              7 dias grátis, depois R$ 20,00/mês ou R$ 200,00/ano. Cancele
+              quando quiser, sem pagar nada no teste.
+            </strong>
+          </p>
           <ul>
             <li>Atividades visuais com áudio e repetição.</li>
             <li>Oito categorias para explorar.</li>
@@ -1055,7 +1068,8 @@ export default function AccountPage() {
           </button>
           <small>
             Você confirma o pagamento no checkout seguro do Stripe. Criar uma
-            conta, por si só, não gera cobrança.
+            conta, por si só, não gera cobrança. Durante os 7 dias de teste,
+            nenhum valor é cobrado.
           </small>
           <Link className="entry-link" href="/informacoes">
             Uso e privacidade

@@ -11,6 +11,8 @@ export type DiscoveryProps = {
   onExit: () => void;
   onAttempt: (word: string, correct: boolean) => void;
   onWord: (word: Choice) => void;
+  /** Regista a palavra na primeira seleção correta, sem estrela. */
+  onWordPracticed?: (word: Choice) => void;
   onComplete: () => void;
   finishLabel?: string;
   onPause: (value: boolean) => void;
@@ -58,9 +60,11 @@ export function DiscoveryFrame({
           {adventure.kind === "puzzle" ? "🧩" : "🃏"}{" "}
           {categories[adventure.category]}
         </h1>
-        <span className="word-counter">
-          {step + 1}/{count}
-        </span>
+        {count > 1 && (
+          <span className="word-counter">
+            Rodada {step + 1} de {count}
+          </span>
+        )}
       </div>
       <div className="discovery-tools">
         <button
@@ -70,6 +74,7 @@ export function DiscoveryFrame({
           onClick={onListen}
         >
           <Volume2 />
+          <span>Ouvir</span>
         </button>
         <span aria-hidden="true">
           {complete
@@ -90,8 +95,10 @@ export function DiscoveryFrame({
       <p className="discovery-feedback" role="status">
         <span aria-hidden="true">
           {complete ? "🎉" : feedback ? "🌿 💛" : "✨"}
+        </span>{" "}
+        <span className="discovery-feedback-text">
+          {feedback || (complete ? "Você conseguiu!" : "")}
         </span>
-        <span className="sr-only">{feedback}</span>
       </p>
       <button
         className="kids-action learned-action"
@@ -103,7 +110,14 @@ export function DiscoveryFrame({
         }
         onClick={onNext}
       >
-        {step === count - 1 ? (finishLabel ?? "⭐") : <ArrowRight size={30} />}
+        {step === count - 1 ? (
+          <span>{finishLabel ?? "Ganhar minhas estrelas"}</span>
+        ) : (
+          <>
+            <span>Próxima</span>
+            <ArrowRight size={30} />
+          </>
+        )}
       </button>
       {paused && (
         <div className="modal-backdrop">
@@ -116,6 +130,8 @@ export function DiscoveryFrame({
             <span className="pause-art" aria-hidden="true">
               🌿 💧
             </span>
+            <h2>Vamos descansar um pouquinho?</h2>
+            <p>A atividade espera por você.</p>
             <button
               className="kids-action purple-action"
               aria-label="Continuar a aventura"
@@ -123,6 +139,7 @@ export function DiscoveryFrame({
               onClick={() => onPaused(false)}
             >
               <Play />
+              Continuar
             </button>
             <button className="back" onClick={onExit}>
               Voltar às atividades
