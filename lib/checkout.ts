@@ -5,7 +5,7 @@ import type Stripe from "stripe";
 import type { User } from "@supabase/supabase-js";
 import { appUrl, customerId, HttpError, type adminDb } from "./server";
 import { activePass, planPrice, subscriptionFor } from "./billing";
-import { PLANS, passEnd, isAvailablePlanId, type PlanId } from "./plan";
+import { PLANS, passEnd, isAvailablePlanId, TRIAL_PERIOD_DAYS, type PlanId } from "./plan";
 export async function prepareCheckout(
   selected: PlanId,
   user: User,
@@ -148,7 +148,17 @@ export async function prepareCheckout(
         cancel_url: `${appUrl()}/conta?${testPurchase ? "gerenciar=1&" : ""}checkout=cancelled`,
         metadata,
         ...(PLANS[selected].mode === "subscription"
-          ? { subscription_data: { metadata } }
+          ? {
+              subscription_data: {
+                metadata,
+                // O teste grátis vale só para os planos normais. A compra
+                // privada de R$ 5 (testPurchase) e os preços de pagamento
+                // único não recebem teste.
+                ...(testPurchase
+                  ? {}
+                  : { trial_period_days: TRIAL_PERIOD_DAYS }),
+              },
+            }
           : { payment_intent_data: { metadata } }),
         expires_at: Math.floor(Date.now() / 1000) + 1800,
       },
