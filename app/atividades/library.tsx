@@ -38,7 +38,15 @@ import {
   type Choice,
 } from "../../lib/catalog";
 import { browserAuth } from "../../lib/supabase-browser";
-import { emptyProgress, readProgress, type Progress } from "../../lib/progress";
+import {
+  emptyProgress,
+  loadProgressFromServer,
+  mergeProgress,
+  readProgress,
+  setProgressUpdatedAt,
+  syncProgressToServer,
+  type Progress,
+} from "../../lib/progress";
 import {
   COUNTING_RULE_VERSION,
   creditRoundStar,
@@ -110,9 +118,8 @@ export default function Library({
   const timing = useRef<Timing | null>(null);
   const gained = useRef(0);
   const progressRef = useRef(progress);
-  useEffect(() => {
-    progressRef.current = progress;
-  }, [progress]);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const persistedProgressJson = useRef<string | null>(null);
   /**
    * Flush the running session to storage right now (tab hidden or closing),
    * without ending the activity: timing restarts from here when the tab is
@@ -150,7 +157,10 @@ export default function Library({
     t.startedAt = new Date().toISOString();
   }
   useEffect(() => {
-    setProgress(readProgress());
+    const initial = readProgress();
+    persistedProgressJson.current = JSON.stringify(initial);
+    setProgress(initial);
+    progressRef.current = initial;
     setReady(true);
     const auth = browserAuth();
     if (auth)
@@ -167,6 +177,22 @@ export default function Library({
               setName(data.profile.child_first_name);
           }
         } catch {}
+        // Sincronização de progresso (PR-8): junta o progresso do
+        // servidor com o local e envia a união de volta. Falha em
+        // silêncio quando não há rede, sessão ou migração aplicada.
+        try {
+          const server = await loadProgressFromServer();
+          if (!server) return;
+          const merged = mergeProgress(readProgress(), server);
+          const updatedAt = new Date().toISOString();
+          setProgress(merged);
+          setProgressUpdatedAt(updatedAt);
+          const result = await syncProgressToServer(merged, updatedAt);
+          if (result?.conflict && result.serverProgress) {
+            const serverProgress = result.serverProgress;
+            setProgress((p) => mergeProgress(p, serverProgress));
+          }
+        } catch {}
       });
     const visibility = () => {
       if (document.visibilityState === "hidden") persistSessionNow();
@@ -177,17 +203,37 @@ export default function Library({
     return () => {
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("beforeunload", persistSessionNow);
+      if (syncTimer.current !== null) clearTimeout(syncTimer.current);
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     };
   }, []);
   useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+  function queueProgressSync() {
+    if (syncTimer.current !== null) return;
+    syncTimer.current = setTimeout(() => {
+      syncTimer.current = null;
+      void syncProgressToServer(progressRef.current)
+        .then((result) => {
+          if (result?.conflict && result.serverProgress) {
+            const serverProgress = result.serverProgress;
+            setProgress((p) => mergeProgress(p, serverProgress));
+          }
+        })
+        .catch(() => {});
+    }, 500);
+  }
+  useEffect(() => {
     if (ready)
       try {
-        localStorage.setItem(
-          "falabrinca-progress-v3",
-          JSON.stringify(progress),
-        );
+        const json = JSON.stringify(progress);
+        localStorage.setItem("falabrinca-progress-v3", json);
         localStorage.setItem("falabrinca-stars", String(progress.stars));
+        if (persistedProgressJson.current !== json) {
+          persistedProgressJson.current = json;
+          setProgressUpdatedAt(new Date().toISOString());
+        }
       } catch {}
   }, [ready, progress]);
   function updateTiming(paused: boolean) {
@@ -416,6 +462,7 @@ export default function Library({
     });
     finishSession();
     setGame(null);
+    queueProgressSync();
     if (roundIndex !== undefined) {
       const matchesRound = (item: TrailItem) =>
         item.adventure.id === a.id && item.roundIndex === roundIndex;
