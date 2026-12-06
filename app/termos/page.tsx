@@ -45,10 +45,11 @@ export default function Terms() {
       </p>
       <h2>Planos e teste grátis de 7 dias</h2>
       <p>
-        Há duas opções: R$ 20,00 por mês com renovação automática ou
-        R$ 200,00 por ano, cobrados de uma vez, com renovação anual
-        automática. O anual não é parcelado. Os dois planos começam com 7
-        dias grátis, depois R$ 20,00/mês ou R$ 200,00/ano. Cancele quando
+        Há duas opções: R$ 19,90 por mês com renovação automática ou
+        R$ 179,90 por ano, cobrados de uma vez, com renovação anual
+        automática. O anual não é parcelado e equivale a R$ 14,99/mês,
+        cerca de 25% de desconto em relação ao mensal. Os dois planos começam com 7
+        dias grátis, depois R$ 19,90/mês ou R$ 179,90/ano. Cancele quando
         quiser, sem pagar nada no teste.
       </p>
       <p>

@@ -38,15 +38,16 @@ export default function Information() {
       </p>
       <h2>Planos e cancelamento</h2>
       <p>
-        Há duas opções: R$ 20,00 por mês com renovação automática ou R$ 200,00
+        Há duas opções: R$ 19,90 por mês com renovação automática ou R$ 179,90
         por ano, cobrados de uma vez, com renovação anual automática. O anual
-        não é parcelado. Criar conta não gera cobrança. A compra só é realizada
+        não é parcelado: equivale a R$ 14,99/mês, cerca de 25% de desconto em
+        relação ao mensal. Criar conta não gera cobrança. A compra só é realizada
         ao confirmar no checkout seguro do Stripe. Os métodos disponíveis
         aparecem nessa etapa.
       </p>
       <p>
-        Os dois planos começam com 7 dias grátis, depois R$ 20,00/mês ou
-        R$ 200,00/ano. Cancele quando quiser, sem pagar nada no teste. Durante
+        Os dois planos começam com 7 dias grátis, depois R$ 19,90/mês ou
+        R$ 179,90/ano. Cancele quando quiser, sem pagar nada no teste. Durante
         o teste, o acesso à biblioteca já está liberado e nenhum valor é
         cobrado; se não cancelar até o fim dos 7 dias, a cobrança do plano
         escolhido começa automaticamente.

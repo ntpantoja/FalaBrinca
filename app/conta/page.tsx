@@ -8,6 +8,7 @@ import { signOutLocal } from "../../lib/logout";
 import {
   PLANS,
   AVAILABLE_PLAN_IDS,
+  RECOMMENDED_PLAN_ID,
   type AvailablePlanId,
   type PlanId,
 } from "../../lib/plan";
@@ -42,7 +43,8 @@ const statuses: Record<string, string> = {
   none: "Sem assinatura",
 };
 export default function AccountPage() {
-  const [selectedPlan, setSelectedPlan] = useState<AvailablePlanId>("monthly");
+  const [selectedPlan, setSelectedPlan] =
+    useState<AvailablePlanId>(RECOMMENDED_PLAN_ID);
   const [connectionError, setConnectionError] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
@@ -672,8 +674,8 @@ export default function AccountPage() {
                   <p>
                     Exclusivo da conta autorizada. Este teste cria uma
                     assinatura mensal de R$ 5,00, com renovação automática até
-                    cancelar. Os planos dos clientes continuam em R$ 20/mês e R$
-                    200/ano.
+                    cancelar. Os planos dos clientes continuam em R$ 19,90/mês e R$
+                    179,90/ano.
                   </p>
                   <p>
                     No modo de produção do Stripe, o valor é cobrado de verdade.
@@ -1000,7 +1002,11 @@ export default function AccountPage() {
                 <label
                   key={id}
                   className={
-                    selectedPlan === id ? "plan-option selected" : "plan-option"
+                    selectedPlan === id
+                      ? "plan-option selected"
+                      : id === RECOMMENDED_PLAN_ID
+                        ? "plan-option recommended"
+                        : "plan-option"
                   }
                 >
                   <input
@@ -1014,6 +1020,9 @@ export default function AccountPage() {
                     <strong>
                       {plan.name} · {plan.label}
                       {id === "monthly" ? "/mês" : "/ano"}
+                      {id === RECOMMENDED_PLAN_ID && (
+                        <em className="plan-badge">Recomendado · ~25% off</em>
+                      )}
                     </strong>
                     <small>{plan.description}</small>
                   </span>
@@ -1023,8 +1032,9 @@ export default function AccountPage() {
           </fieldset>
           <p>
             <strong>
-              7 dias grátis, depois R$ 20,00/mês ou R$ 200,00/ano. Cancele
-              quando quiser, sem pagar nada no teste.
+              7 dias grátis, depois R$ 19,90/mês ou R$ 179,90/ano — o anual
+              sai por R$ 14,99/mês. Cancele quando quiser, sem pagar nada no
+              teste.
             </strong>
           </p>
           <ul>

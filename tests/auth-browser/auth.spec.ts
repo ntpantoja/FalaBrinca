@@ -113,7 +113,7 @@ test("e-mail confirmado leva ao perfil, sem novo login; nomes, pagamento e saíd
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Continuar para assinatura" }).click();
   await expect(page.getByRole("heading", { name: "Olá, Ana!" })).toBeVisible();
-  await page.getByRole("button", { name: "Assinar por R$ 20,00/mês" }).click();
+  await page.getByRole("button", { name: "Assinar por R$ 179,90/ano" }).click();
   await expect(page.getByRole("status")).toContainText(
     "Pagamento de teste indisponível",
   );
@@ -565,7 +565,7 @@ test("pagamento confirmado mostra o acesso e o retorno ao aplicativo — checkou
     });
   });
   await page.goto("/conta");
-  await page.getByRole("button", { name: "Assinar por R$ 20,00/mês" }).click();
+  await page.getByRole("button", { name: "Assinar por R$ 179,90/ano" }).click();
   await page.waitForURL("**/conta?checkout=success");
   // The subscriber stays on /conta after payment; entry is one visible tap.
   await page
@@ -1012,7 +1012,7 @@ test("cadastro oferece somente mensal e anual com renovação explícita", async
   await expect(page.getByRole("radio")).toHaveCount(2);
   await page.getByRole("radio", { name: /Anual com renovação/ }).check();
   await expect(page.locator(".plan-option.selected")).toContainText(
-    "R$ 200,00",
+    "R$ 179,90",
   );
   await expect(page.locator(".plan-option.selected")).toContainText(
     "Renovação anual automática",
@@ -1447,8 +1447,8 @@ test("conta autorizada envia a compra de teste de R$ 5 sem alterar a oferta púb
   await expect(
     page.getByRole("region", { name: "Compra privada de teste" }),
   ).toContainText("R$ 5,00/mês");
-  await expect(page.locator(".plan-options")).toContainText("R$ 20,00");
-  await expect(page.locator(".plan-options")).toContainText("R$ 200,00");
+  await expect(page.locator(".plan-options")).toContainText("R$ 19,90");
+  await expect(page.locator(".plan-options")).toContainText("R$ 179,90");
   await page
     .getByRole("button", { name: "Testar compra por R$ 5,00/mês", exact: true })
     .click();
