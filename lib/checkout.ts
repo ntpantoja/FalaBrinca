@@ -142,6 +142,11 @@ export async function prepareCheckout(
         customer,
         client_reference_id: user.id,
         line_items: [{ price: price.id, quantity: 1 }],
+        // Decisão de lançamento: sem cupons. Cupons de desconto só entram
+        // quando o dono definir a política (valor, validade, canal). Se um
+        // dia houver cupons, trocar para true e testar o fluxo com código.
+        // Sessão expirada (30 min): o Stripe devolve o usuário para a
+        // cancel_url, e /conta mostra "O checkout foi fechado...".
         allow_promotion_codes: false,
         locale: "pt-BR",
         success_url: `${appUrl()}/conta?${testPurchase ? "gerenciar=1&" : ""}checkout=success`,
