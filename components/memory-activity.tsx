@@ -35,6 +35,9 @@ export function MemoryActivity(props: DiscoveryProps) {
     listen();
     return stop;
   }, [step, props.sound]);
+  // O temporizador de virar as cartas fica pausado na pausa (G11): ao
+  // pausar, o cleanup abaixo cancela o timer; ao retomar, um novo timer
+  // de 1.800 ms começa. As cartas não ficam viradas para sempre.
   useEffect(() => {
     if (revealed.length !== 2 || paused) return;
     const timer = setTimeout(() => {
@@ -64,7 +67,9 @@ export function MemoryActivity(props: DiscoveryProps) {
     if (correct) {
       setMatched((old) => [...old, card.pair]);
       setRevealed([]);
-      props.onWord(choice);
+      // A palavra conta como praticada na primeira seleção correta;
+      // a estrela (1 por rodada) só vem em next(), não por par (G1).
+      props.onWordPracticed?.(choice);
       setFeedback(
         matched.length === 2
           ? "Todos os pares encontrados!"
@@ -78,6 +83,8 @@ export function MemoryActivity(props: DiscoveryProps) {
   function next() {
     if (!complete || advancing.current) return;
     advancing.current = true;
+    // 1 estrela por rodada concluída (regra única), não 1 por par.
+    props.onWord(items[0]);
     if (step === props.content.rounds.length - 1) {
       props.onComplete();
       return;
@@ -110,6 +117,9 @@ export function MemoryActivity(props: DiscoveryProps) {
         stop();
       }}
     >
+      <p className="activity-instruction">
+        Toque em duas cartas e procure os desenhos iguais.
+      </p>
       <div
         className="memory-grid"
         role="group"
@@ -142,12 +152,11 @@ export function MemoryActivity(props: DiscoveryProps) {
       <div
         className="memory-pairs"
         aria-label={`${matched.length} de 3 pares encontrados`}
+        aria-live="polite"
       >
-        {[0, 1, 2].map((i) => (
-          <span key={i} aria-hidden="true">
-            {matched.includes(i) ? "💛" : "🤍"}
-          </span>
-        ))}
+        <span className="memory-pairs-text">
+          {matched.length} de 3 pares
+        </span>
       </div>
     </DiscoveryFrame>
   );

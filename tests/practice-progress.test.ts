@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   selectionSummary,
+  dailySelectionSummary,
+  creditRoundStar,
+  recordPracticedWord,
+  COUNTING_RULE_VERSION,
   weeklyCounts,
   canRedeem,
   readPractice,
@@ -18,6 +22,51 @@ test("seleções calculam percentual real e não inventam tentativas ou nota de 
     ]),
     { correct: 2, total: 3, percent: 67 },
   );
+});
+test("regra única: 1 estrela por rodada, 0 por repetir a palavra no dia", () => {
+  const empty = readPractice(undefined);
+  const now = new Date("2026-12-06T15:00:00Z");
+  const first = creditRoundStar(empty, "GATO", now);
+  assert.equal(first.awarded, true);
+  assert.equal(first.practice.ruleVersion, COUNTING_RULE_VERSION);
+  // Repetir a mesma palavra no mesmo dia não dá estrela extra.
+  assert.equal(creditRoundStar(first.practice, "gato", now).awarded, false);
+  // Outra palavra no mesmo dia dá estrela; a mesma palavra noutro dia também.
+  assert.equal(creditRoundStar(first.practice, "BOLA", now).awarded, true);
+  assert.equal(
+    creditRoundStar(first.practice, "GATO", new Date("2026-12-07T15:00:00Z"))
+      .awarded,
+    true,
+  );
+  // A palavra conta como praticada ao registar, sem estrela.
+  const recorded = recordPracticedWord(empty, {
+    name: "GATO",
+    emoji: "🐱",
+  }, "animals", now);
+  assert.equal(Object.keys(recorded.words).length, 1);
+  assert.equal(recordPracticedWord(recorded, {
+    name: "gato",
+    emoji: "🐱",
+  }, "animals", now).words.gato.at, recorded.words.gato.at);
+});
+test("precisão do dia filtra tentativas de outros dias", () => {
+  const attempts = [
+    { at: "2026-12-06T15:00:00Z", word: "GATO", correct: false },
+    { at: "2026-12-06T15:01:00Z", word: "GATO", correct: true },
+    { at: "2026-12-05T15:00:00Z", word: "BOLA", correct: true },
+  ];
+  assert.deepEqual(dailySelectionSummary(attempts, new Date("2026-12-06T16:00:00Z")), {
+    correct: 1,
+    total: 2,
+    percent: 50,
+  });
+});
+test("progresso sem versão da regra é marcado como regra antiga", () => {
+  const legacy = readPractice({ stars: 5 });
+  assert.equal(legacy.ruleVersion, 1);
+  assert.equal(legacy.legacyStars, 0);
+  assert.equal(readPractice({ ruleVersion: 2, legacyStars: 5 }).legacyStars, 5);
+  assert.equal(readPractice(undefined).ruleVersion, COUNTING_RULE_VERSION);
 });
 test("recompensas respeitam a linha inicial e só podem ser registradas uma vez", () => {
   const goal = {

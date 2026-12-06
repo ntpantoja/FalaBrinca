@@ -30,7 +30,24 @@ export type PracticeData = {
   volume: number;
   rate: number;
   showLabels: boolean;
+  /** Versão da regra de contagem que gerou as estrelas guardadas. */
+  ruleVersion: number;
+  /** Estrelas ganhas pela regra antiga (antes da versão atual). */
+  legacyStars: number;
+  /** Palavra (chave normalizada) -> dia (AAAA-MM-DD, Brasília) em que rendeu estrela. */
+  starredWords: Record<string, string>;
 };
+/**
+ * Regra única de contagem (PR-3/G1), aplicada em `app/atividades/library.tsx`
+ * e nos jogos: 1 estrela por rodada concluída com acerto; 0 estrela extra
+ * por repetir a mesma palavra no mesmo dia. A palavra conta como praticada
+ * na primeira seleção correta, não no botão "Próxima"/"Pratiquei".
+ */
+export const COUNTING_RULE_VERSION = 2;
+export const COUNTING_RULE =
+  "1 estrela por rodada concluída com acerto. Repetir a mesma palavra no mesmo dia não dá estrela extra. A palavra conta como praticada na primeira seleção correta, não no botão “Próxima” ou “Pratiquei”.";
+export const COUNTING_RULE_LEGACY_NOTE =
+  "Suas estrelas antigas foram contadas pela regra anterior.";
 export const emptyPractice: PracticeData = {
   dailyPlan: { minutes: null, activities: null },
   dailyUsage: {},
@@ -41,7 +58,62 @@ export const emptyPractice: PracticeData = {
   volume: 1,
   rate: 0.8,
   showLabels: false,
+  ruleVersion: COUNTING_RULE_VERSION,
+  legacyStars: 0,
+  starredWords: {},
 };
+export function todayKey(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+/** 1 estrela pela rodada, salvo se a palavra já rendeu estrela hoje. */
+export function creditRoundStar(
+  practice: PracticeData,
+  word: string,
+  now = new Date(),
+): { practice: PracticeData; awarded: boolean } {
+  const key = wordKey(word);
+  const day = todayKey(now);
+  if (practice.starredWords[key] === day)
+    return {
+      practice: { ...practice, ruleVersion: COUNTING_RULE_VERSION },
+      awarded: false,
+    };
+  return {
+    practice: {
+      ...practice,
+      ruleVersion: COUNTING_RULE_VERSION,
+      starredWords: { ...practice.starredWords, [key]: day },
+    },
+    awarded: true,
+  };
+}
+/** Regista a palavra como praticada (sem estrela); idempotente. */
+export function recordPracticedWord(
+  practice: PracticeData,
+  word: { name: string; emoji: string },
+  category: Category,
+  now = new Date(),
+): PracticeData {
+  const key = wordKey(word.name);
+  if (practice.words[key]) return practice;
+  return {
+    ...practice,
+    words: {
+      ...practice.words,
+      [key]: {
+        word: word.name,
+        emoji: word.emoji,
+        category,
+        at: now.toISOString(),
+      },
+    },
+  };
+}
 export function wordKey(word: string) {
   return word.trim().normalize("NFC").toLocaleLowerCase("pt-BR");
 }
@@ -54,6 +126,16 @@ export function selectionSummary(attempts: SelectionAttempt[]) {
       ? Math.round((correct / attempts.length) * 100)
       : 0,
   };
+}
+/** Precisão por tentativa (clique) só do dia atual, no horário de Brasília. */
+export function dailySelectionSummary(
+  attempts: SelectionAttempt[],
+  now = new Date(),
+) {
+  const day = todayKey(now);
+  return selectionSummary(
+    attempts.filter((a) => todayKey(new Date(a.at)) === day),
+  );
 }
 export function weeklyCounts(
   words: Record<string, PracticedWord>,
@@ -180,5 +262,28 @@ export function readPractice(input: unknown): PracticeData {
         ? p.rate
         : 0.8,
     showLabels: p.showLabels === true,
+    // Sem versão guardada, o progresso é da regra antiga: mantém os totais
+    // e marca como legado (o painel dos pais explica isso).
+    ruleVersion:
+      typeof p.ruleVersion === "number" &&
+      Number.isInteger(p.ruleVersion) &&
+      p.ruleVersion >= 1
+        ? p.ruleVersion
+        : 1,
+    legacyStars:
+      typeof p.legacyStars === "number" &&
+      Number.isInteger(p.legacyStars) &&
+      p.legacyStars >= 0
+        ? p.legacyStars
+        : 0,
+    starredWords:
+      p.starredWords && typeof p.starredWords === "object"
+        ? Object.fromEntries(
+            Object.entries(p.starredWords).filter(
+              ([, day]) =>
+                typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day),
+            ),
+          )
+        : {},
   };
 }

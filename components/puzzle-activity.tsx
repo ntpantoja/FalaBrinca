@@ -105,8 +105,14 @@ export function PuzzleActivity(props: DiscoveryProps) {
   }, [step, props.sound]);
   function place(piece: number, slot: number) {
     if (paused || advancing.current) return;
+    // Tocar com uma peça num espaço já ocupado também é uma tentativa (G1).
+    if (placed.current[slot] !== null) {
+      props.onAttempt(target.name, false);
+      setFeedback("Esse espaço já está preenchido. Escolha outro espaço.");
+      speak("Esse espaço já está preenchido. Escolha outro espaço.");
+      return;
+    }
     const next = placePuzzlePiece(placed.current, piece, slot);
-    if (placed.current[slot] !== null) return;
     props.onAttempt(target.name, !!next);
     if (!next) {
       setFeedback("Vamos tentar outro espaço, sem pressa.");
@@ -176,6 +182,9 @@ export function PuzzleActivity(props: DiscoveryProps) {
   function next() {
     if (!complete || advancing.current) return;
     advancing.current = true;
+    // Limpa o arraste em andamento para não deixar fantasma (G11).
+    drag.current = null;
+    setGhost(null);
     props.onWord(target);
     if (step === props.content.rounds.length - 1) {
       props.onComplete();
@@ -213,6 +222,12 @@ export function PuzzleActivity(props: DiscoveryProps) {
         setGhost(null);
       }}
     >
+      <p className="activity-instruction">
+        Arraste as quatro peças para o quadro.
+      </p>
+      <p className="puzzle-counter" aria-live="polite">
+        {slots.filter((p) => p !== null).length} de 4 peças
+      </p>
       <div
         className="puzzle-model"
         role="img"
