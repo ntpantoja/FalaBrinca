@@ -235,6 +235,11 @@ test("checkout oferece somente as assinaturas mensal e anual", async () => {
     ]);
     assert.equal(Object.hasOwn(payload, "subscription_data"), true);
     assert.equal(Object.hasOwn(payload, "payment_intent_data"), false);
+    assert.equal(
+      (payload.subscription_data as Record<string, unknown>)
+        .trial_period_days,
+      7,
+    );
   }
 });
 test("checkout bloqueia compra duplicada, pagamento concorrente e assinatura pendente", async () => {
@@ -440,6 +445,15 @@ test("compra privada de R$ 5 aceita somente a conta autorizada e não altera os 
     assert.deepEqual(state.created[0].line_items, [
       { price: "price_private_test", quantity: 1 },
     ]);
+    // A compra privada de R$ 5 não tem teste grátis: o teste de 7 dias
+    // vale só para os planos normais (mensal e anual).
+    assert.equal(
+      Object.hasOwn(
+        state.created[0].subscription_data as Record<string, unknown>,
+        "trial_period_days",
+      ),
+      false,
+    );
     assert.equal(
       (state.created[0].metadata as Record<string, string>).test_purchase,
       "true",
@@ -477,6 +491,62 @@ test("compra privada de R$ 5 aceita somente a conta autorizada e não altera os 
       else process.env[key] = value;
     }
   }
+});
+
+test("webhook registra assinatura em teste e bloqueia ao fim do teste sem pagamento", async () => {
+  const subscriptionEvent = (status: string) =>
+    ({
+      id: `evt_${status}`,
+      type: "customer.subscription.created",
+      created: 1794484800,
+      data: {
+        object: {
+          id: "sub_trial",
+          customer: "cus_test",
+          status,
+          cancel_at_period_end: false,
+          items: {
+            data: [
+              {
+                price: { id: "price_monthly" },
+                current_period_end: 1795089600,
+              },
+            ],
+          },
+        },
+      },
+    }) as unknown as Stripe.Event;
+  const { state, db, stripe } = fixture();
+  assert.equal(
+    (await processStripeEvent(subscriptionEvent("trialing"), stripe, db))
+      .status,
+    200,
+  );
+  const stored = state.writes.filter(
+    (w) => w.name === "apply_subscription_event",
+  );
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].data.p_status, "trialing");
+  assert.equal(stored[0].data.p_price_id, "price_monthly");
+  // Fim do teste sem pagamento: o Stripe envia a assinatura atualizada e
+  // o status gravado deixa de ser "trialing", bloqueando o acesso.
+  assert.equal(
+    (
+      await processStripeEvent(
+        {
+          ...subscriptionEvent("past_due"),
+          type: "customer.subscription.updated",
+        } as unknown as Stripe.Event,
+        stripe,
+        db,
+      )
+    ).status,
+    200,
+  );
+  const updated = state.writes.filter(
+    (w) => w.name === "apply_subscription_event",
+  );
+  assert.equal(updated.at(-1)?.data.p_status, "past_due");
 });
 
 import { planForPrice, subscriptionFor, planPrice } from "../lib/billing";
