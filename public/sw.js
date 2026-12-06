@@ -37,6 +37,10 @@ self.addEventListener("fetch", (event) => {
       "/recuperar-senha",
       "/atividades",
       "/admin",
+      "/dispositivos",
+      "/informacoes",
+      "/termos",
+      "/privacidade",
     ].some((path) => url.pathname.startsWith(path)) ||
     url.search ||
     event.request.headers.has("authorization") ||
