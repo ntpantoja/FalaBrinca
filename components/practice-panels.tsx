@@ -61,22 +61,58 @@ const minutes = (p: Progress) =>
   Math.round(
     p.practice.sessions.reduce((n, s) => n + s.milliseconds, 0) / 6000,
   ) / 10;
+/** Export the local practice history as JSON (parents can save it before resetting). */
+function downloadProgressReport(progress: Progress) {
+  const report = {
+    exportedAt: new Date().toISOString(),
+    scope: "Prática educativa neste navegador; não é avaliação de fala.",
+    selection: selectionSummary(
+      progress.practice.attempts,
+      progress.practice,
+    ),
+    words: Object.values(progress.practice.words),
+    sessions: progress.practice.sessions,
+    weekly: weeklyCounts(
+      progress.practice.words,
+      new Date(),
+      progress.practice.attempts,
+    ),
+  };
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `falabrinca-pratica-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 export function WeeklyChart({ progress }: { progress: Progress }) {
-  const days = weeklyCounts(progress.practice.words);
+  const days = weeklyCounts(
+    progress.practice.words,
+    new Date(),
+    progress.practice.attempts,
+  );
   const max = Math.max(
     4,
-    Math.ceil(Math.max(0, ...days.map((d) => d.count)) / 4) * 4,
+    Math.ceil(
+      Math.max(0, ...days.map((d) => Math.max(d.count, d.reviewed))) / 4,
+    ) * 4,
   );
-  const points = days
-    .map((d, i) => `${45 + i * 49},${145 - (d.count / max) * 115}`)
-    .join(" ");
+  const points = (key: "count" | "reviewed") =>
+    days
+      .map((d, i) => `${45 + i * 49},${145 - (d[key] / max) * 115}`)
+      .join(" ");
   return (
     <div className="weekly-chart">
       <svg
         viewBox="0 0 390 185"
         role="img"
         aria-label={days
-          .map((d) => `${d.label}: ${d.count} palavras`)
+          .map(
+            (d) =>
+              `${d.label}: ${d.count} palavras novas, ${d.reviewed} revisadas`,
+          )
           .join(", ")}
       >
         {Array.from({ length: 5 }, (_, i) => (
@@ -110,16 +146,33 @@ export function WeeklyChart({ progress }: { progress: Progress }) {
           </g>
         ))}
         <polyline
-          points={points}
+          points={points("reviewed")}
+          fill="none"
+          stroke="#4cc4b8"
+          strokeWidth="3"
+        />
+        <polyline
+          points={points("count")}
           fill="none"
           stroke="#7d4ee5"
           strokeWidth="3"
         />
         {days.map((d, i) => (
           <circle
-            key={d.key}
+            key={`${d.key}-new`}
             cx={45 + i * 49}
             cy={145 - (d.count / max) * 115}
+            r="4"
+            fill="white"
+            stroke="#7d4ee5"
+            strokeWidth="3"
+          />
+        ))}
+        {days.map((d, i) => (
+          <circle
+            key={`${d.key}-reviewed`}
+            cx={45 + i * 49}
+            cy={145 - (d.reviewed / max) * 115}
             r="4"
             fill="white"
             stroke="#4cc4b8"
@@ -127,6 +180,10 @@ export function WeeklyChart({ progress }: { progress: Progress }) {
           />
         ))}
       </svg>
+      <p>
+        <span style={{ color: "#7d4ee5" }}>● Novas</span>{" "}
+        <span style={{ color: "#4cc4b8" }}>● Revisadas</span>
+      </p>
     </div>
   );
 }
@@ -145,7 +202,12 @@ export function ProgressPanel({
   const [title, setTitle] = useState("");
   const [target, setTarget] = useState(10);
   const [message, setMessage] = useState("");
-  const stats = selectionSummary(progress.practice.attempts);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [goalToDelete, setGoalToDelete] = useState<RewardGoal | null>(null);
+  const stats = selectionSummary(
+    progress.practice.attempts,
+    progress.practice,
+  );
   const todayStats = dailySelectionSummary(progress.practice.attempts);
   const legacyNote =
     progress.practice.legacyStars > 0
@@ -175,38 +237,23 @@ export function ProgressPanel({
     setAdding(false);
     setTitle("");
   }
+  function resetProgress() {
+    setProgress((p) => ({
+      ...emptyProgress,
+      sound: p.sound,
+      practice: {
+        ...structuredClone(emptyPractice),
+        volume: p.practice.volume,
+        rate: p.practice.rate,
+        showLabels: p.practice.showLabels,
+      },
+    }));
+    setConfirmReset(false);
+    setMessage("Progresso zerado neste navegador. A conta continua ativa.");
+  }
   return (
     <>
-      <KidsHeader
-        title="Progresso 📊"
-        subtitle={name}
-        onBack={onBack}
-        aside={
-          <button
-            className="tiny-action"
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Zerar progresso, histórico e metas deste navegador? Sua conta e assinatura serão mantidas.",
-                )
-              )
-                setProgress((p) => ({
-                  ...emptyProgress,
-                  sound: p.sound,
-                  practice: {
-                    ...structuredClone(emptyPractice),
-                    volume: p.practice.volume,
-                    rate: p.practice.rate,
-                    showLabels: p.practice.showLabels,
-                  },
-                }));
-            }}
-          >
-            <RotateCcw size={14} />
-            Zerar
-          </button>
-        }
-      />
+      <KidsHeader title="Progresso 📊" subtitle={name} onBack={onBack} />
       <section className="kids-card accuracy-card">
         <div
           className="percentage-ring"
@@ -297,18 +344,7 @@ export function ProgressPanel({
                 </strong>
                 <button
                   aria-label={`Apagar meta ${goal.title}`}
-                  onClick={() => {
-                    if (window.confirm("Apagar essa meta?"))
-                      setProgress((p) => ({
-                        ...p,
-                        practice: {
-                          ...p.practice,
-                          goals: p.practice.goals.filter(
-                            (g) => g.id !== goal.id,
-                          ),
-                        },
-                      }));
-                  }}
+                  onClick={() => setGoalToDelete(goal)}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -356,9 +392,101 @@ export function ProgressPanel({
         Os acertos medem apenas a escolha das figuras, não a pronúncia. O
         histórico fica neste navegador e pode ser apagado.
       </p>
+      <section className="kids-card">
+        <h2>Começar do zero</h2>
+        <p>
+          Apaga as estrelas, as palavras praticadas, o histórico e as metas
+          deste navegador. Sua conta e assinatura continuam.
+        </p>
+        <button
+          className="kids-action outlined-action"
+          onClick={() => setConfirmReset(true)}
+        >
+          <RotateCcw size={19} />
+          Zerar progresso
+        </button>
+      </section>
       <p role="status" className="kids-feedback">
         {message}
       </p>
+      {confirmReset && (
+        <div className="modal-backdrop">
+          <section
+            className="modal kids-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar zerar progresso"
+          >
+            <h2>Zerar o progresso?</h2>
+            <p>
+              Isso apaga as estrelas, as palavras praticadas, o histórico de
+              sessões e as metas deste navegador. Sua conta e assinatura serão
+              mantidas.
+            </p>
+            <button
+              className="kids-action outlined-action"
+              onClick={() => downloadProgressReport(progress)}
+            >
+              <Download size={19} />
+              Exportar histórico antes de zerar
+            </button>
+            <button
+              className="kids-action purple-action"
+              onClick={resetProgress}
+            >
+              Zerar tudo
+            </button>
+            <button
+              className="back"
+              type="button"
+              onClick={() => setConfirmReset(false)}
+            >
+              Cancelar
+            </button>
+          </section>
+        </div>
+      )}
+      {goalToDelete && (
+        <div className="modal-backdrop">
+          <section
+            className="modal kids-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar apagar meta"
+          >
+            <h2>Apagar essa meta?</h2>
+            <p>
+              A meta “{goalToDelete.title}” e a recompensa combinada serão
+              apagadas deste navegador. O progresso e as outras metas
+              continuam.
+            </p>
+            <button
+              className="kids-action purple-action"
+              onClick={() => {
+                const id = goalToDelete.id;
+                setGoalToDelete(null);
+                setProgress((p) => ({
+                  ...p,
+                  practice: {
+                    ...p.practice,
+                    goals: p.practice.goals.filter((g) => g.id !== id),
+                  },
+                }));
+                setMessage("Meta apagada.");
+              }}
+            >
+              Apagar meta
+            </button>
+            <button
+              className="back"
+              type="button"
+              onClick={() => setGoalToDelete(null)}
+            >
+              Cancelar
+            </button>
+          </section>
+        </div>
+      )}
       {adding && (
         <div className="modal-backdrop">
           <form
@@ -418,22 +546,7 @@ export function ParentsPanel({
   onBack: () => void;
 }) {
   function download() {
-    const report = {
-      exportedAt: new Date().toISOString(),
-      scope: "Prática educativa neste navegador; não é avaliação de fala.",
-      selection: selectionSummary(progress.practice.attempts),
-      words: Object.values(progress.practice.words),
-      sessions: progress.practice.sessions,
-      weekly: weeklyCounts(progress.practice.words),
-    };
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `falabrinca-pratica-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadProgressReport(progress);
   }
   return (
     <>
@@ -479,7 +592,7 @@ export function ParentsPanel({
       </div>
       <section className="kids-card weekly-card">
         <h2>Evolução semanal 📈</h2>
-        <p>Novas palavras marcadas como praticadas.</p>
+        <p>Palavras novas e palavras revisadas na semana.</p>
         <WeeklyChart progress={progress} />
       </section>
       <section className="kids-card family-tips">
@@ -732,9 +845,10 @@ function DailyGoals({
       )}
       <small>
         As metas orientam a rotina e não bloqueiam jogos. O tempo conta enquanto
-        a atividade está aberta e visível, sem pausa. Cada atividade completa
-        conta uma vez por conclusão. Os registros ficam neste navegador e não
-        são somados entre dispositivos. O dia segue o horário de Brasília.
+        a atividade está aberta e visível, sem pausa. Cada rodada concluída da
+        trilha conta como 1 atividade — repetir também conta. Os registros
+        ficam neste navegador e não são somados entre dispositivos. O dia segue
+        o horário de Brasília.
       </small>
     </section>
   );

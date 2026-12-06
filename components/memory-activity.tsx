@@ -19,16 +19,22 @@ export function MemoryActivity(props: DiscoveryProps) {
   const [matched, setMatched] = useState<number[]>([]);
   const [paused, setPaused] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [lastWord, setLastWord] = useState("");
   const advancing = useRef(false);
   const items = props.content.rounds[step].choices;
-  const { speak, stop } = useActivityAudio(
-    props.sound,
-    props.voiceSettings.volume,
-    props.voiceSettings.rate,
-  );
+  const { speakInstruction, speakWord, audioError, stop } =
+    useActivityAudio(
+      props.sound,
+      props.voiceSettings.volume,
+      props.voiceSettings.rate,
+    );
   const complete = matched.length === 3;
+  // Written support: always show the pair names when labels are on, when
+  // sound is off, or after an audio error.
+  const showCaption =
+    props.voiceSettings.showLabels === true || !props.sound || !!audioError;
   const listen = () =>
-    speak(
+    speakInstruction(
       "Vamos encontrar os pares? Toque em duas cartas e procure os desenhos iguais.",
     );
   useEffect(() => {
@@ -56,7 +62,8 @@ export function MemoryActivity(props: DiscoveryProps) {
     )
       return;
     const choice = items[card.pair];
-    speak(choice.name, choice.audio_url);
+    setLastWord(choice.name);
+    speakWord(choice.audio_url, choice.name);
     if (revealed.length === 0) {
       setRevealed([card.id]);
       return;
@@ -158,6 +165,17 @@ export function MemoryActivity(props: DiscoveryProps) {
           {matched.length} de 3 pares
         </span>
       </div>
+      {showCaption && (
+        <p className="game-caption">
+          {items.map((item) => item.name).join(" · ")}
+          {lastWord ? ` — última carta: ${lastWord}` : ""}
+        </p>
+      )}
+      {audioError && (
+        <p className="word-status" role="status">
+          Sem som agora: {audioError}
+        </p>
+      )}
     </DiscoveryFrame>
   );
 }

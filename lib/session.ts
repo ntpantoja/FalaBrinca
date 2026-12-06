@@ -14,6 +14,11 @@ export class SessionConnectionError extends Error {
     );
   }
 }
+export class SessionTimeoutError extends Error {
+  constructor() {
+    super("Não foi possível consultar sua assinatura. Tente novamente.");
+  }
+}
 let renewing: Promise<Session | null> | undefined;
 export async function refreshBrowserSession(): Promise<Session | null> {
   const auth = browserAuth();
@@ -69,8 +74,18 @@ export async function authenticatedFetch(
     const headers = new Headers(options.headers);
     headers.set("Authorization", `Bearer ${accessToken}`);
     try {
-      return await fetch(path, { ...options, headers, cache: "no-store" });
-    } catch {
+      return await fetch(path, {
+        ...options,
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (error) {
+      if (
+        error instanceof DOMException &&
+        (error.name === "TimeoutError" || error.name === "AbortError")
+      )
+        throw new SessionTimeoutError();
       throw new SessionConnectionError();
     }
   };

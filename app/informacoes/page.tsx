@@ -109,7 +109,7 @@ export default function Information() {
       <Link className="back" href="/conta">
         Voltar à área dos responsáveis
       </Link>
-      <Link className="back" href="/">
+      <Link className="back" href="/atividades">
         Voltar às brincadeiras
       </Link>
     </main>
