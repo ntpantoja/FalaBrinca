@@ -21,7 +21,8 @@ export default function Terms() {
       <p>
         Responsável pelo serviço: Neto Pantoja, pessoa física. CNPJ: não
         aplicável — o responsável é pessoa física e não possui CNPJ.
-        Endereço: a informar pelo proprietário. Canal de atendimento:
+        Endereço: Rua dos Pariquis, 3145, Apto 502, Belém, Pará, CEP
+        66033-590. Canal de atendimento:
         suporte@falabrinca.com.br.
       </p>
       <h2>O que é o FalaBrinca</h2>
