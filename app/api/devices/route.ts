@@ -125,14 +125,32 @@ export async function DELETE(request: Request) {
     const input = await request.json();
     if (typeof input.id !== "string" || !/^[a-f0-9]{64}$/.test(input.id))
       throw new HttpError(400, "Escolha o dispositivo a desconectar.");
-    const { error } = await db
+    const { data, error } = await db
       .from("account_devices")
       .update({ revoked: true })
       .eq("user_id", user.id)
-      .eq("token_hash", input.id);
+      .eq("token_hash", input.id)
+      .eq("revoked", false)
+      .select("token_hash");
     if (error)
       throw new HttpError(503, "Não foi possível desconectar o dispositivo.");
-    const response = NextResponse.json({ disconnected: true }, { headers });
+    if (!data || data.length === 0)
+      throw new HttpError(404, "Dispositivo não encontrado.");
+    const { data: remainingDevices, error: remainingError } = await db
+      .from("account_devices")
+      .select("token_hash")
+      .eq("user_id", user.id)
+      .eq("revoked", false);
+    if (remainingError)
+      throw new HttpError(503, "Não foi possível desconectar o dispositivo.");
+    const response = NextResponse.json(
+      {
+        disconnected: true,
+        deviceId: input.id,
+        remaining: (remainingDevices ?? []).length,
+      },
+      { headers },
+    );
     const token = deviceToken(request);
     if (token && deviceHash(token) === input.id)
       response.cookies.delete(DEVICE_COOKIE);
