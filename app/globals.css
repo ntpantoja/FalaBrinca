@@ -3541,6 +3541,15 @@ body {
   font-weight: 800;
   padding: 30px 10px 19px;
 }
+/* Caption that flows in the page (memory/puzzle): unlike .word-caption it
+   is not overlaid on a picture, so it must never cover the buttons below. */
+.game-caption {
+  text-align: center;
+  font-size: 24px;
+  font-weight: 800;
+  color: #1f3156;
+  margin: 8px 0;
+}
 .word-success-check {
   position: absolute;
   right: 18px;

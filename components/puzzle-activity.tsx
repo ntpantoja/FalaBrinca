@@ -19,7 +19,7 @@ function PuzzlePicture({ choice }: { choice: Choice }) {
       <img
         className="activity-image"
         src={choice.image_url}
-        alt=""
+        alt={choice.name}
         draggable={false}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
@@ -88,16 +88,22 @@ export function PuzzleActivity(props: DiscoveryProps) {
   const advancing = useRef(false);
   const board = useRef<HTMLDivElement>(null);
   const target = props.content.rounds[step].choices[0];
-  const { speak, stop } = useActivityAudio(
-    props.sound,
-    props.voiceSettings.volume,
-    props.voiceSettings.rate,
-  );
+  const { speakInstruction, speakWord, audioError, stop } =
+    useActivityAudio(
+      props.sound,
+      props.voiceSettings.volume,
+      props.voiceSettings.rate,
+    );
   const complete = slots.every((p) => p !== null);
+  // Written support: always show the target word when labels are on, when
+  // sound is off, or after an audio error.
+  const showCaption =
+    props.voiceSettings.showLabels === true || !props.sound || !!audioError;
   const listen = () =>
-    speak(
-      `Vamos montar ${target.name.toLowerCase()}? Arraste as quatro peças para o quadro.`,
+    speakWord(
       target.audio_url,
+      target.name,
+      `Vamos montar ${target.name.toLowerCase()}? Arraste as quatro peças para o quadro.`,
     );
   useEffect(() => {
     listen();
@@ -110,7 +116,7 @@ export function PuzzleActivity(props: DiscoveryProps) {
     props.onAttempt(target.name, !!next);
     if (!next) {
       setFeedback("Vamos tentar outro espaço, sem pressa.");
-      speak("Vamos tentar outro espaço, sem pressa.");
+      speakInstruction("Vamos tentar outro espaço, sem pressa.");
       return;
     }
     placed.current = next;
@@ -118,7 +124,11 @@ export function PuzzleActivity(props: DiscoveryProps) {
     setSelected(null);
     if (next.every((p) => p !== null)) {
       setFeedback("Você montou a figura!");
-      speak(`Você montou ${target.name.toLowerCase()}!`, target.audio_url);
+      speakWord(
+        target.audio_url,
+        target.name,
+        `Você montou ${target.name.toLowerCase()}!`,
+      );
     } else setFeedback("Isso! Mais uma peça encontrou seu lugar.");
   }
   function startDrag(
@@ -220,6 +230,16 @@ export function PuzzleActivity(props: DiscoveryProps) {
       >
         <PuzzlePicture choice={target} />
       </div>
+      {showCaption && (
+        <p className="game-caption">
+          {target.name.charAt(0) + target.name.slice(1).toLowerCase()}
+        </p>
+      )}
+      {audioError && (
+        <p className="word-status" role="status">
+          Sem som agora: {audioError}
+        </p>
+      )}
       <div
         className={`puzzle-board ${complete ? "completed" : ""}`}
         ref={board}

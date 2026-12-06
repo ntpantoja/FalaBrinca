@@ -2,7 +2,11 @@
 import { creditPractice } from "../../lib/daily-usage";
 import { activityGroup, activityGroups } from "../../lib/activity-groups";
 import Link from "next/link";
-import { authenticatedFetch, SessionExpiredError } from "../../lib/session";
+import {
+  authenticatedFetch,
+  SessionExpiredError,
+  SessionTimeoutError,
+} from "../../lib/session";
 import { unlockActivityAudio } from "../../lib/activity-audio-player";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -99,6 +103,46 @@ export default function Library({
   const [message, setMessage] = useState("");
   const timing = useRef<Timing | null>(null);
   const gained = useRef(0);
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+  /**
+   * Flush the running session to storage right now (tab hidden or closing),
+   * without ending the activity: timing restarts from here when the tab is
+   * visible again. Sessions of 0 ms are never persisted.
+   */
+  function persistSessionNow() {
+    const t = timing.current;
+    if (!t) return;
+    const now = performance.now();
+    if (t.since !== null) t.elapsed += Math.max(0, now - t.since);
+    t.since = null;
+    if (t.elapsed <= 0) return;
+    const session = {
+      id: crypto.randomUUID(),
+      activityId: t.activityId,
+      startedAt: t.startedAt,
+      milliseconds: Math.round(t.elapsed),
+    };
+    const current = progressRef.current;
+    const next: Progress = {
+      ...current,
+      practice: {
+        ...current.practice,
+        sessions: [...current.practice.sessions, session].slice(-300),
+      },
+    };
+    // Synchronous write: React state may not commit before the tab closes.
+    try {
+      localStorage.setItem("falabrinca-progress-v3", JSON.stringify(next));
+      localStorage.setItem("falabrinca-stars", String(next.stars));
+    } catch {}
+    progressRef.current = next;
+    setProgress(next);
+    t.elapsed = 0;
+    t.startedAt = new Date().toISOString();
+  }
   useEffect(() => {
     setProgress(readProgress());
     setReady(true);
@@ -118,10 +162,15 @@ export default function Library({
           }
         } catch {}
       });
-    const visibility = () => updateTiming(timing.current?.paused ?? false);
+    const visibility = () => {
+      if (document.visibilityState === "hidden") persistSessionNow();
+      else updateTiming(timing.current?.paused ?? false);
+    };
     document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("beforeunload", persistSessionNow);
     return () => {
       document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("beforeunload", persistSessionNow);
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     };
   }, []);
@@ -170,6 +219,8 @@ export default function Library({
     if (!t) return;
     updateTiming(true);
     timing.current = null;
+    // A 0 ms session is not a session: never persist it.
+    if (Math.round(t.elapsed) <= 0) return;
     const session = {
       id: crypto.randomUUID(),
       activityId: t.activityId,
@@ -246,6 +297,10 @@ export default function Library({
         window.location.replace("/conta?modo=login");
         return;
       }
+      if (e instanceof SessionTimeoutError) {
+        setMessage("Não foi possível abrir a atividade. Tente novamente.");
+        return;
+      }
       setMessage(
         e instanceof Error ? e.message : "Não foi possível abrir a atividade.",
       );
@@ -262,6 +317,9 @@ export default function Library({
           ...p.practice.attempts,
           { at: new Date().toISOString(), word, correct },
         ].slice(-2000),
+        // Aggregate counters survive the 2.000-entry cap on `attempts`.
+        totalAttempts: p.practice.totalAttempts + 1,
+        totalCorrect: p.practice.totalCorrect + (correct ? 1 : 0),
       },
     }));
   }
@@ -291,6 +349,11 @@ export default function Library({
     const a = game.adventure;
     const stars = gained.current + advancedStars;
     const { roundIndex } = game;
+    // G8: "atividade concluída" = uma rodada de trilha concluída. In mixed
+    // mode complete() runs once per round (1 credit); in whole-activity mode
+    // it runs once per activity, so credit the rounds the activity had.
+    const roundsCompleted =
+      roundIndex === undefined ? game.content.rounds.length : 1;
     setProgress((p) => {
       const completedRounds =
         roundIndex === undefined
@@ -306,21 +369,19 @@ export default function Library({
             { length: a.roundCount ?? 0 },
             (_, index) => completedRounds[roundKey(a.id, index)],
           ).every(Boolean));
+      let dailyUsage = p.practice.dailyUsage;
+      for (let i = 0; i < roundsCompleted; i++)
+        dailyUsage = creditPractice(dailyUsage, Date.now(), 0, true);
       return {
         ...p,
         stars: p.stars + advancedStars,
         completedRounds,
+        practice: {
+          ...p.practice,
+          dailyUsage,
+        },
         ...(finishedActivity && {
           completed: { ...p.completed, [a.id]: (p.completed[a.id] || 0) + 1 },
-          practice: {
-            ...p.practice,
-            dailyUsage: creditPractice(
-              p.practice.dailyUsage,
-              Date.now(),
-              0,
-              true,
-            ),
-          },
           lastActivity: a.id,
           history: [
             { id: a.id, at: new Date().toISOString() },
@@ -564,6 +625,10 @@ export default function Library({
               <span>{levelPercent}</span>
             </div>
           </section>
+          <p className="practice-disclaimer">
+            Seu progresso fica neste aparelho. Trocar de celular ou tablet zera
+            as estrelas.
+          </p>
           <div className="home-actions">
             <button
               className="kids-action purple-action start-practice"
