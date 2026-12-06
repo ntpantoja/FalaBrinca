@@ -1,24 +1,24 @@
 export const TRIAL_PERIOD_DAYS = 7;
 export const PLANS = {
   monthly: {
-    amount: 2000,
+    amount: 1990,
     currency: "brl",
     interval: "month",
-    label: "R$ 20,00",
+    label: "R$ 19,90",
     name: "Mensal",
     description:
-      "7 dias grátis, depois R$ 20 por mês. Renovação automática até cancelar.",
+      "7 dias grátis, depois R$ 19,90 por mês. Renovação automática até cancelar. Cerca de R$ 0,66 por dia.",
     env: "STRIPE_PRICE_ID",
     mode: "subscription",
   },
   annual: {
-    amount: 20000,
+    amount: 17990,
     currency: "brl",
     interval: "year",
-    label: "R$ 200,00",
+    label: "R$ 179,90",
     name: "Anual com renovação",
     description:
-      "7 dias grátis, depois R$ 200 por ano, cobrados de uma vez, sem parcelamento. Renovação anual automática até cancelar. Equivale a aproximadamente R$ 16,67/mês.",
+      "7 dias grátis, depois R$ 179,90 por ano, cobrados de uma vez, sem parcelamento. Renovação anual automática até cancelar. Equivale a R$ 14,99/mês — cerca de 25% de desconto em relação ao mensal. Cerca de R$ 0,50 por dia.",
     env: "STRIPE_ANNUAL_PRICE_ID",
     mode: "subscription",
   },
@@ -38,6 +38,8 @@ export type PlanId = keyof typeof PLANS;
 // Keep the retired pass for existing entitlements, refunds and historical reports.
 export const AVAILABLE_PLAN_IDS = ["monthly", "annual"] as const;
 export type AvailablePlanId = (typeof AVAILABLE_PLAN_IDS)[number];
+// Preço psicológico: o anual é a opção recomendada (R$ 14,99/mês, ~25% off).
+export const RECOMMENDED_PLAN_ID = "annual" as const;
 export function isAvailablePlanId(value: unknown): value is AvailablePlanId {
   return value === "monthly" || value === "annual";
 }

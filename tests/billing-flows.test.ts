@@ -376,7 +376,7 @@ test("fatura anual registra recebimento real sem confundir com cobrança mensal"
     id: "in_paid",
     status: "paid",
     currency: "brl",
-    amount_paid: 20000,
+    amount_paid: 17990,
     status_transitions: { paid_at: 1794484800 },
     lines: {
       data: [{ pricing: { price_details: { price: "price_annual" } } }],
@@ -397,7 +397,7 @@ test("fatura anual registra recebimento real sem confundir com cobrança mensal"
   );
   const receipt = state.writes.find((w) => w.name === "payment_receipts")!;
   assert.equal(receipt.data.plan, "annual");
-  assert.equal(receipt.data.amount_paid, 20000);
+  assert.equal(receipt.data.amount_paid, 17990);
   assert.equal(receipt.data.payment_intent_id, "pi_invoice");
 });
 
@@ -440,8 +440,8 @@ test("compra privada de R$ 5 aceita somente a conta autorizada e não altera os 
     delete process.env.BILLING_TEST_ENABLED;
     const { state, db, stripe } = fixture();
     await prepareCheckout("monthly", user, db, stripe, true);
-    assert.equal(PLANS.monthly.amount, 2000);
-    assert.equal(PLANS.annual.amount, 20000);
+    assert.equal(PLANS.monthly.amount, 1990);
+    assert.equal(PLANS.annual.amount, 17990);
     assert.deepEqual(state.created[0].line_items, [
       { price: "price_private_test", quantity: 1 },
     ]);
@@ -549,7 +549,12 @@ test("webhook registra assinatura em teste e bloqueia ao fim do teste sem pagame
   assert.equal(updated.at(-1)?.data.p_status, "past_due");
 });
 
-import { planForPrice, subscriptionFor, planPrice } from "../lib/billing";
+import {
+  planForPrice,
+  recurringPriceIds,
+  subscriptionFor,
+  planPrice,
+} from "../lib/billing";
 test("troca de preço preserva assinantes antigos sem oferecer preço antigo no checkout", async () => {
   const keys = [
     "STRIPE_LEGACY_MONTHLY_PRICE_IDS",
@@ -586,6 +591,28 @@ test("troca de preço preserva assinantes antigos sem oferecer preço antigo no 
         /já tem uma assinatura/,
       );
     }
+    // Preços reais de R$ 20/mês e R$ 200/ano (modo de teste) continuam
+    // reconhecidos como legados quando entram nas variáveis de ambiente.
+    process.env.STRIPE_LEGACY_MONTHLY_PRICE_IDS =
+      "price_1UckyZEipupEe4WftajCnJW8";
+    process.env.STRIPE_LEGACY_ANNUAL_PRICE_IDS =
+      "price_1UcrN4EipupEe4WfYxD0wPQ4";
+    assert.equal(
+      planForPrice("price_1UckyZEipupEe4WftajCnJW8"),
+      "monthly",
+    );
+    assert.equal(
+      planForPrice("price_1UcrN4EipupEe4WfYxD0wPQ4"),
+      "annual",
+    );
+    assert.deepEqual(recurringPriceIds().monthly, [
+      "price_monthly",
+      "price_1UckyZEipupEe4WftajCnJW8",
+    ]);
+    assert.deepEqual(recurringPriceIds().annual, [
+      "price_annual",
+      "price_1UcrN4EipupEe4WfYxD0wPQ4",
+    ]);
   } finally {
     keys.forEach((key, index) => {
       if (old[index] === undefined) delete process.env[key];

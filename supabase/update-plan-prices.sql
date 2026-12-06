@@ -1,5 +1,6 @@
--- Atualiza somente o relatório master: R$ 20/mês e R$ 200/ano.
--- IDs legados preservam a referência anterior de R$ 50/mês e R$ 450/ano.
+-- Atualiza somente o relatório master: R$ 19,90/mês e R$ 179,90/ano.
+-- IDs legados preservam a referência anterior de R$ 20/mês, R$ 200/ano,
+-- R$ 50/mês e R$ 450/ano.
 -- Não altera contas, pagamentos nem assinaturas no Stripe. Pode repetir.
 begin;
 create or replace function public.master_customer_dashboard(p_master uuid,p_monthly text,p_annual text,p_page integer default 1,p_search text default '',p_filter text default 'all')
@@ -51,7 +52,7 @@ select jsonb_build_object(
  'monthly',(select count(*) from classified where plan='monthly' and subscription_status='active'),
  'annual',(select count(*) from classified where plan='annual' and subscription_status='active'),
  'yearlyPass',(select count(*) from classified where plan='yearly_pass'),
- 'mrrCents',(select coalesce(sum(case when plan='monthly' and subscription_status='active' then case when price_id=split_part(p_monthly,',',1) then 2000 else 5000 end when plan='annual' and subscription_status='active' then case when price_id=split_part(p_annual,',',1) then 20000.0/12 else 45000.0/12 end else 0 end),0) from classified),
+ 'mrrCents',(select coalesce(sum(case when plan='monthly' and subscription_status='active' then case when price_id=split_part(p_monthly,',',1) then 1990 when price_id=split_part(p_monthly,',',2) then 2000 else 5000 end when plan='annual' and subscription_status='active' then case when price_id=split_part(p_annual,',',1) then 17990.0/12 when price_id=split_part(p_annual,',',2) then 20000.0/12 else 45000.0/12 end else 0 end),0) from classified),
  'passMonthlyEquivalentCents',(select count(*)*50000.0/12 from classified where plan='yearly_pass'),
  'grossCents',(select gross from receipt_totals),'refundedCents',(select refunded from receipt_totals),
  'netBeforeFeesCents',(select gross-refunded from receipt_totals),

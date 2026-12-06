@@ -4849,6 +4849,9 @@ body {
 .plan-options legend { font-weight: 700; margin-bottom: 12px; }
 .plan-option { display: flex; align-items: flex-start; gap: 10px; padding: 15px; border: 2px solid #e1e6f2; border-radius: 16px; cursor: pointer; }
 .plan-option.selected { border-color: #8050e3; background: #f6f1ff; }
+.plan-option.recommended { border-color: #b79bf0; }
+.plan-option.recommended.selected { border-color: #8050e3; background: #f6f1ff; box-shadow: 0 0 0 2px #e6dbff; }
+.plan-badge { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #8050e3; border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
 .plan-option input { width: auto; margin-top: 4px; flex-shrink: 0; accent-color: #8050e3; }
 .plan-option small { display: block; line-height: 1.6; margin-top: 6px; }
 .commercial-page { max-width: 720px; margin: 0 auto; padding: 24px 18px 60px; color: #24394a; }
