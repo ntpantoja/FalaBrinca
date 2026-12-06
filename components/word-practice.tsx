@@ -24,6 +24,8 @@ type Props = {
   onExit: () => void;
   onAttempt: (word: string, correct: boolean) => void;
   onWord: (word: Choice) => void;
+  /** Regista a palavra na primeira seleção correta, sem estrela. */
+  onWordPracticed?: (word: Choice) => void;
   onComplete: () => void;
   finishLabel?: string;
   onPause: (value: boolean) => void;
@@ -44,6 +46,7 @@ export function WordPractice({
   onExit,
   onAttempt,
   onWord,
+  onWordPracticed,
   onComplete,
   finishLabel,
   onPause,
@@ -57,7 +60,10 @@ export function WordPractice({
   const [myTurn, setMyTurn] = useState(false);
   const [paused, setPaused] = useState(false);
   const [unlocked, setUnlocked] = useState(0);
-  const practiced = useRef(new Set<number>());
+  // Estado (não ref): a estrela só aparece depois de praticar (E9).
+  const [practiced, setPracticed] = useState<Set<number>>(new Set());
+  // Trava contra onComplete() duplo, como em memória/quebra-cabeça (E5).
+  const advancing = useRef(false);
   const round = content.rounds[step];
   const target = round.choices.find((c) => c.name === round.answer)!;
   const { speak, stop } = useActivityAudio(
@@ -84,6 +90,11 @@ export function WordPractice({
     const correct = choice.name === round.answer;
     onAttempt(round.answer, correct);
     if (correct) {
+      // A palavra conta como praticada na primeira seleção correta.
+      if (!practiced.has(step)) {
+        onWordPracticed?.(target);
+        setPracticed((old) => new Set(old).add(step));
+      }
       setStage("success");
       setFeedback("Isso! Você encontrou a figura.");
       speak(`Isso! ${round.answer}.`, target.audio_url);
@@ -94,10 +105,10 @@ export function WordPractice({
     }
   }
   function done() {
-    if (!practiced.current.has(step)) {
-      practiced.current.add(step);
-      onWord(target);
-    }
+    if (advancing.current) return;
+    advancing.current = true;
+    // 1 estrela por rodada concluída com acerto (regra única).
+    onWord(target);
     if (step === content.rounds.length - 1) {
       onComplete();
       return;
@@ -105,6 +116,9 @@ export function WordPractice({
     setUnlocked((n) => Math.max(n, step + 1));
     go(step + 1);
   }
+  useEffect(() => {
+    advancing.current = false;
+  }, [step]);
   return (
     <section className="word-practice">
       <div className="kids-screen-header">
@@ -120,9 +134,11 @@ export function WordPractice({
             {adventure.emoji} {categories[adventure.category]}
           </h1>
         </div>
-        <span className="word-counter">
-          {step + 1}/{content.rounds.length}
-        </span>
+        {content.rounds.length > 1 && (
+          <span className="word-counter">
+            Rodada {step + 1} de {content.rounds.length}
+          </span>
+        )}
       </div>
       <div className="word-levels" aria-label="Palavras da atividade">
         {content.rounds.map((r, index) => (
@@ -137,7 +153,7 @@ export function WordPractice({
               <Lock size={20} />
             ) : (
               <span className="word-stars">
-                {practiced.current.has(index) ? (
+                {practiced.has(index) ? (
                   <Check size={23} />
                 ) : (
                   <Star size={25} fill="#fcd651" />
@@ -206,7 +222,7 @@ export function WordPractice({
           }
         >
           <Volume2 size={29} />
-          <span className="sr-only">Ouvir</span>
+          <span>Ouvir</span>
         </button>
         <button
           className={`word-mic ${myTurn ? "my-turn" : ""}`}
@@ -230,13 +246,14 @@ export function WordPractice({
       <button
         className={`kids-action learned-action${stage === "retry" ? " retry-action" : ""}`}
         disabled={stage !== "success"}
+        aria-label={finishLabel ?? "Pratiquei esta palavra!"}
         onClick={done}
       >
         <ArrowRight size={32} aria-hidden="true" />
         {finishLabel ?? (
           <>
             <span aria-hidden="true">⭐</span>
-            <span className="sr-only">Pratiquei esta palavra! ✨</span>
+            <span>Pratiquei!</span>
           </>
         )}
       </button>

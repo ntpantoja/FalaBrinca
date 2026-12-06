@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { ActivityContent, Adventure } from "../lib/catalog";
+import type { ActivityContent, Adventure, Choice } from "../lib/catalog";
 import { sequencePictures } from "../lib/pictures";
 import { useActivityAudio } from "../lib/use-activity-audio";
 import { Picture } from "./picture";
@@ -10,6 +10,8 @@ export function Activity({
   sound,
   onExit,
   onComplete,
+  onWord,
+  onWordPracticed,
   finishLabel,
   onAttempt,
   onPause,
@@ -19,7 +21,11 @@ export function Activity({
   content: ActivityContent;
   sound: boolean;
   onExit: () => void;
-  onComplete: (stars: number) => void;
+  onComplete: () => void;
+  /** 1 estrela por rodada concluída (regra única); chamada em next(). */
+  onWord?: (word: Choice) => void;
+  /** Regista a palavra na primeira seleção correta, sem estrela. */
+  onWordPracticed?: (word: Choice) => void;
   finishLabel?: string;
   onAttempt?: (word: string, correct: boolean) => void;
   onPause?: (value: boolean) => void;
@@ -62,6 +68,10 @@ export function Activity({
     );
     return stop;
   }, [step, sound]);
+  const targetChoice = round.choices.find((c) => c.name === round.answer) ?? {
+    name: round.answer,
+    emoji: adventure.emoji,
+  };
   function choose(name: string) {
     if (correct || paused) return;
     onAttempt?.(
@@ -84,6 +94,8 @@ export function Activity({
       setWords(next);
       if (next.length === sequence.length) {
         setCorrect(true);
+        // A palavra conta como praticada na primeira seleção correta.
+        onWordPracticed?.(targetChoice);
         setFeedback("História completa!");
         speak(
           `Muito bem! ${round.answer}. Que tal contar juntos?`,
@@ -95,6 +107,8 @@ export function Activity({
       }
     } else if (name === round.answer) {
       setCorrect(true);
+      // A palavra conta como praticada na primeira seleção correta.
+      onWordPracticed?.(targetChoice);
       setFeedback("Isso!");
       speak(
         `Isso! ${round.answer.toLowerCase()}. Que tal falar com seu adulto?`,
@@ -109,13 +123,17 @@ export function Activity({
     }
   }
   function next() {
+    // 1 estrela por rodada concluída com acerto (regra única) — nunca
+    // +N estrelas com 0 palavras. A última rodada usa a trava finished.
     if (step === count - 1) {
       if (!finished.current) {
         finished.current = true;
-        onComplete(count);
+        onWord?.(targetChoice);
+        onComplete();
       }
       return;
     }
+    onWord?.(targetChoice);
     setStep((n) => n + 1);
     setCorrect(false);
     setFeedback("");
@@ -123,10 +141,6 @@ export function Activity({
     setHint(false);
     setSelecting(adventure.difficulty !== "beginner");
   }
-  const targetChoice = round.choices.find((c) => c.name === round.answer) ?? {
-    name: round.answer,
-    emoji: adventure.emoji,
-  };
   return (
     <section className="game picture-game">
       <div className="game-top">
@@ -160,6 +174,11 @@ export function Activity({
           Ⅱ
         </button>
       </div>
+      {count > 1 && (
+        <span className="round-counter">
+          Rodada {step + 1} de {count}
+        </span>
+      )}
       <h1 className="sr-only">{round.prompt}</h1>
       <div className="picture-prompt">
         <div
@@ -188,7 +207,8 @@ export function Activity({
             )
           }
         >
-          🔊
+          <span aria-hidden="true">🔊</span>
+          <span className="listen-label">Ouvir</span>
         </button>
       </div>
       {sentence && (
@@ -256,7 +276,7 @@ export function Activity({
         <span aria-hidden="true">
           {correct ? "🌟 🎉 🌟" : feedback ? "🌿 💛" : "✦ ✦ ✦"}
         </span>
-        <span className="sr-only">{feedback}</span>
+        <span className="picture-feedback-text">{feedback}</span>
       </div>
       <div className="game-actions">
         {!correct && selecting && (
@@ -298,7 +318,14 @@ export function Activity({
             }
             onClick={next}
           >
-            {step === count - 1 ? (finishLabel ?? "⭐") : "→"}
+            {step === count - 1 ? (
+              <span>{finishLabel ?? "Ganhar estrelas"}</span>
+            ) : (
+              <>
+                <span>Próxima</span>
+                <span aria-hidden="true"> →</span>
+              </>
+            )}
           </button>
         )}
       </div>
@@ -311,7 +338,8 @@ export function Activity({
             aria-label="Pausa na brincadeira"
           >
             <span className="pause-art">💧 🌿 🧘</span>
-            <h2 className="sr-only">Uma pausa faz bem</h2>
+            <h2>Vamos descansar um pouquinho?</h2>
+            <p>A atividade espera por você.</p>
             <button
               className="primary picture-next"
               aria-label="Continuar a aventura"
@@ -321,7 +349,8 @@ export function Activity({
                 onPause?.(false);
               }}
             >
-              ▶
+              <span aria-hidden="true">▶ </span>
+              <span>Continuar</span>
             </button>
             <button
               className="round-tool"
