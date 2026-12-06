@@ -581,11 +581,9 @@ export function SettingsPanel({
         <button
           className="kids-action outlined-action"
           onClick={async () => {
-            const { browserAuth } = await import("../lib/supabase-browser");
-            const { error } = await browserAuth()!.auth.signOut({
-              scope: "local",
-            });
-            if (!error) window.location.replace("/");
+            const { signOutLocal } = await import("../lib/logout");
+            const ok = await signOutLocal();
+            if (ok) window.location.replace("/");
           }}
         >
           <LogOut size={19} />

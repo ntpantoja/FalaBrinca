@@ -4,6 +4,7 @@ import { authenticatedFetch, sessionForRequest } from "../../lib/session";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { browserAuth } from "../../lib/supabase-browser";
+import { signOutLocal } from "../../lib/logout";
 import {
   PLANS,
   AVAILABLE_PLAN_IDS,
@@ -368,8 +369,8 @@ export default function AccountPage() {
   }
   async function logout() {
     setBusy(true);
-    const { error } = await browserAuth()!.auth.signOut({ scope: "local" });
-    if (error) setMessage("Não foi possível sair. Tente novamente.");
+    const ok = await signOutLocal();
+    if (!ok) setMessage("Não foi possível sair. Tente novamente.");
     else {
       setUser(null);
       setProfile(null);
