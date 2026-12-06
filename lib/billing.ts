@@ -79,18 +79,29 @@ export async function subscriptionFor(stripe: Stripe, customer: string) {
   }
   const allowed = (s: Stripe.Subscription) =>
     eligiblePrices.some((id) => !!id && hasAccess(s, id));
+  // Prefer the most recently created active/trialing subscription when the
+  // customer has more than one, instead of whichever the API listed first.
+  const byNewest = [...current].sort((a, b) => b.created - a.created);
   const subscription =
-    current.find(allowed) ??
-    current.find(
+    byNewest.find(
+      (s) => allowed(s) && ["active", "trialing"].includes(s.status),
+    ) ??
+    byNewest.find(allowed) ??
+    byNewest.find(
       (s) => !["canceled", "incomplete_expired"].includes(s.status),
     ) ??
-    current[0];
+    byNewest[0];
   const isTestSubscription =
     !!subscription &&
     !!process.env.STRIPE_TEST_PRICE_ID?.trim() &&
     subscription.items.data.some(
       (item) => item.price.id === process.env.STRIPE_TEST_PRICE_ID?.trim(),
     );
+  // A subscription can hold more than one item; the plan is the first
+  // eligible item, not necessarily items.data[0].
+  const planPriceId = subscription?.items.data.find((item) =>
+    eligiblePrices.includes(item.price.id),
+  )?.price.id;
   return {
     subscription,
     isTestSubscription,
@@ -98,7 +109,7 @@ export async function subscriptionFor(stripe: Stripe, customer: string) {
     plan: isTestSubscription
       ? ("monthly" as const)
       : subscription
-        ? planForPrice(subscription.items.data[0]?.price.id)
+        ? planForPrice(planPriceId)
         : undefined,
   };
 }

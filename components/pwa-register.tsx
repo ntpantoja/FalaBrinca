@@ -6,7 +6,12 @@ export function PwaRegister() {
       void navigator.serviceWorker
         .register("/sw.js")
         .then((registration) => registration.update())
-        .catch(() => {});
+        .catch((error) => {
+          console.warn("Não foi possível registrar o service worker.", error);
+          window.dispatchEvent(
+            new CustomEvent("sw-register-failed", { detail: error }),
+          );
+        });
   }, []);
   return null;
 }
