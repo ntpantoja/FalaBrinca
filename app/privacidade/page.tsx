@@ -21,8 +21,9 @@ export default function Privacy() {
       <h2>Quem trata os seus dados</h2>
       <p>
         Controlador: Neto Pantoja, pessoa física. CNPJ: não aplicável — o
-        controlador é pessoa física e não possui CNPJ. Endereço: a informar
-        pelo proprietário. Canal de atendimento: suporte@falabrinca.com.br.
+        controlador é pessoa física e não possui CNPJ. Endereço: Rua dos
+        Pariquis, 3145, Apto 502, Belém, Pará, CEP 66033-590. Canal de
+        atendimento: suporte@falabrinca.com.br.
         Encarregado de dados (LGPD): Neto Pantoja, pessoa física, pelo
         mesmo canal de atendimento.
       </p>
