@@ -19,12 +19,10 @@ export default function Terms() {
       </p>
       <h2>Quem é o responsável pelo serviço</h2>
       <p>
-        Responsável pelo serviço: [NOME / RAZÃO SOCIAL — a preencher]. CNPJ:
-        [CNPJ — a preencher]. Endereço: [ENDEREÇO — a preencher]. Canal de
-        atendimento: [E-MAIL DE ATENDIMENTO — confirmar se
-        suporte@falabrinca.com.br é atendido]. Esses dados ainda são
-        provisórios e serão confirmados pelo proprietário antes da abertura
-        comercial.
+        Responsável pelo serviço: Neto Pantoja, pessoa física. CNPJ: não
+        aplicável — o responsável é pessoa física e não possui CNPJ.
+        Endereço: a informar pelo proprietário. Canal de atendimento:
+        suporte@falabrinca.com.br.
       </p>
       <h2>O que é o FalaBrinca</h2>
       <p>
@@ -101,10 +99,11 @@ export default function Terms() {
       <p>
         O conteúdo da biblioteca pode ser atualizado pelo proprietário. O
         acesso às atividades exige conexão com a internet, para validar a
-        assinatura a cada abertura. O progresso, as estrelas e as metas ficam
-        apenas neste navegador e não são sincronizados entre dispositivos.
-        Podemos alterar estes termos; a versão vigente estará sempre nesta
-        página, com a data da última atualização.
+        assinatura a cada abertura. O progresso, as estrelas e as metas são
+        sincronizados com a sua conta quando há conexão; sem conexão, ficam
+        neste navegador até a próxima sincronização. Podemos alterar estes
+        termos; a versão vigente estará sempre nesta página, com a data da
+        última atualização.
       </p>
       <p>Última atualização: 6 de dezembro de 2026.</p>
       <Link className="back" href="/privacidade">
