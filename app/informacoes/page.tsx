@@ -12,10 +12,10 @@ export default function Information() {
       <p>
         Os <Link href="/termos">Termos de Uso</Link> e a{" "}
         <Link href="/privacidade">Política de Privacidade</Link> completos
-        estão publicados nestas páginas. A identificação jurídica do
-        responsável pelo serviço e o canal de atendimento ainda estão sendo
-        confirmados pelo proprietário — veja a seção “Quem é o responsável
-        pelo FalaBrinca” abaixo.
+        estão publicados nestas páginas. O responsável pelo serviço é Neto
+        Pantoja, pessoa física, e o canal de atendimento é
+        suporte@falabrinca.com.br — veja a seção “Quem é o responsável pelo
+        FalaBrinca” abaixo.
       </p>
       <h2>Uma experiência educativa</h2>
       <p>
@@ -73,10 +73,10 @@ export default function Information() {
       <h2>Dados e armazenamento</h2>
       <p>
         Estrelas, palavras praticadas, seleções, tempo ativo, sessões, metas e
-        favoritos ficam apenas neste navegador, não são sincronizados com a
-        conta e podem ser apagadas na área dos adultos ou ao limpar os dados do
-        site. A sessão de login é mantida no navegador até sair ou expirar. Não
-        compartilhe o dispositivo com sua conta aberta.
+        favoritos ficam salvos na sua conta e são sincronizados entre os seus
+        aparelhos. O progresso pode ser apagado na área dos adultos. A sessão
+        de login é mantida no navegador até sair ou expirar. Não compartilhe o
+        dispositivo com sua conta aberta.
       </p>
       <p>
         O Stripe processa o pagamento; os dados de cartão não passam pelo
@@ -92,13 +92,12 @@ export default function Information() {
       </p>
       <h2>Quem é o responsável pelo FalaBrinca</h2>
       <p>
-        Responsável pelo serviço: [NOME / RAZÃO SOCIAL — a preencher]. CNPJ:
-        [CNPJ — a preencher]. Endereço: [ENDEREÇO — a preencher]. Canal de
-        atendimento: [E-MAIL DE ATENDIMENTO — confirmar se
-        suporte@falabrinca.com.br é atendido]. Esses dados ainda são
-        provisórios e serão confirmados pelo proprietário antes da abertura
-        comercial. Para dúvidas sobre assinatura, cancelamento e reembolso,
-        consulte também os <Link href="/termos">Termos de Uso</Link>.
+        Responsável pelo serviço: Neto Pantoja, pessoa física. CNPJ: não
+        aplicável — o responsável é pessoa física e não possui CNPJ. Endereço:
+        Rua dos Pariquis, 3145, Apto 502, Belém, Pará, CEP 66033-590. Canal de
+        atendimento: suporte@falabrinca.com.br. Para dúvidas sobre assinatura,
+        cancelamento e reembolso, consulte também os{" "}
+        <Link href="/termos">Termos de Uso</Link>.
       </p>
       <h2>Instalação e conexão</h2>
       <p>
