@@ -3485,50 +3485,6 @@ body {
   color: #6f85a8;
   font-size: 13px;
 }
-.word-levels {
-  display: flex;
-  gap: 12px;
-  margin: 0 0 20px;
-  overflow: auto;
-  padding: 0 0 4px;
-}
-.word-levels > button {
-  flex: 1;
-  min-width: 65px;
-  min-height: 78px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: white;
-  color: #1f3156;
-  border: 2px solid #e0e6f2;
-  border-radius: 18px;
-}
-.word-levels > button.current {
-  color: white;
-  background: var(--kids-purple);
-  border-color: var(--kids-purple);
-}
-.word-levels > button:disabled {
-  background: #f0f3f8;
-  color: #a8b6ca;
-  border-color: transparent;
-  opacity: 0.65;
-}
-.word-levels small {
-  font-size: 11px;
-  font-weight: 700;
-}
-.word-stars {
-  display: flex;
-  color: #f4bd32;
-}
-.word-stars svg {
-  stroke: #614b16;
-  stroke-width: 1.5;
-}
 .word-hero-card {
   height: 350px;
   position: relative;
@@ -3595,7 +3551,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 14px;
-  margin: 22px 0 10px;
+  margin: 16px 0 6px;
 }
 .word-listen {
   height: 65px;
@@ -3637,7 +3593,7 @@ body {
   color: #8a9bb7;
   line-height: 1.6;
   min-height: 18px;
-  margin: 8px 0 20px;
+  margin: 6px 0 14px;
 }
 .learned-action {
   background: #35b886;
@@ -3701,7 +3657,7 @@ body {
   gap: 12px;
 }
 .word-choice-grid > button {
-  height: 125px;
+  height: 140px;
   border: 2px solid #e1e6f2;
   border-radius: 22px;
   background: white;
@@ -3710,7 +3666,7 @@ body {
   padding: 15px;
 }
 .word-choice-grid > button > span {
-  font-size: 58px;
+  font-size: 68px;
 }
 .word-choice-grid .activity-image {
   width: 100%;
@@ -4814,10 +4770,10 @@ body {
 
 /* Keep the model and all three matching choices together on small screens. */
 .word-practice .word-hero-card {
-  height: clamp(180px, 28vh, 260px);
+  height: clamp(200px, 32vh, 350px);
 }
 .word-practice .word-hero-card > span {
-  font-size: clamp(90px, 18vh, 135px);
+  font-size: clamp(110px, 22vh, 175px);
 }
 .word-practice .word-selection {
   margin-top: 16px;
@@ -4891,7 +4847,6 @@ body {
 .discovery-game h1 { font-size:20px; }
 .discovery-tools { display:flex; justify-content:space-between; align-items:center; margin:20px 0 15px; gap:12px; }
 .discovery-tools > span { font-size:27px; }
-.discovery-tools .word-listen { min-height:54px; width:65px; }
 .discovery-feedback { min-height:36px; text-align:center; font-size:25px; margin:10px 0; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
 .discovery-feedback-text { font-size:19px; line-height:1.3; }
 .activity-instruction { text-align:center; font-size:15px; color:#6f85a8; margin:0 0 12px; }
@@ -4946,4 +4901,79 @@ body {
   width: 100%;
   margin: 8px 0 16px;
   accent-color: #7c4ce0;
+}
+
+/* Cena: uma imagem grande, várias perguntas (quem / o quê / onde). */
+.scene-card {
+  height: clamp(200px, 32vh, 340px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 25px;
+  background: white;
+  border: 1px solid #e0e6f2;
+  overflow: hidden;
+  box-shadow: 0 8px 13px #1f315613;
+}
+.scene-card > span:first-child {
+  font-size: clamp(52px, 13vw, 112px);
+  letter-spacing: 4px;
+  white-space: nowrap;
+  text-align: center;
+  filter: drop-shadow(0 8px 2px #17244009);
+}
+.scene-question {
+  text-align: center;
+  font-size: clamp(22px, 4.5vw, 30px);
+  font-weight: 800;
+  color: var(--kids-ink);
+  margin: 18px 0 14px;
+  line-height: 1.25;
+}
+.scene-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.scene-choice {
+  min-height: 148px;
+  border: 2px solid #e1e6f2;
+  border-radius: 22px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px;
+  color: var(--kids-ink);
+}
+.scene-choice > span {
+  font-size: 64px;
+  line-height: 1.1;
+}
+.scene-choice .activity-image {
+  width: 100%;
+  height: 80px;
+  object-fit: contain;
+}
+.scene-choice small {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+  line-height: 1.25;
+}
+.scene-choice.chosen {
+  border-color: #37946e;
+  background: #e8f8ef;
+}
+.scene-choice:disabled {
+  opacity: 1;
+}
+@media (max-width: 370px) {
+  .scene-choice { min-height: 128px; }
+  .scene-choice > span { font-size: 52px; }
+  .scene-choice small { font-size: 13px; }
 }

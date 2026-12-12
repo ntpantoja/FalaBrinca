@@ -25,6 +25,7 @@ import { AudioRecorder } from "../../../components/audio-recorder";
 import { PuzzleActivity } from "../../../components/puzzle-activity";
 import { MemoryActivity } from "../../../components/memory-activity";
 import { Activity } from "../../../components/activity";
+import { SceneActivity } from "../../../components/scene-activity";
 const blankRound = (): Round => ({
   prompt: "Ouça e repita a palavra. Depois selecione a figura.",
   hint: "Repita com a criança, sem cobrar a pronúncia.",
@@ -130,7 +131,11 @@ export default function Admin() {
   }
   function changeLevel(value: Difficulty) {
     if (!editor) return;
-    if (editor.kind === "puzzle" || editor.kind === "memory") {
+    if (
+      editor.kind === "puzzle" ||
+      editor.kind === "memory" ||
+      editor.kind === "scene"
+    ) {
       setEditor({ ...editor, difficulty: value });
       return;
     }
@@ -311,7 +316,9 @@ export default function Admin() {
       ? PuzzleActivity
       : preview?.kind === "memory"
         ? MemoryActivity
-        : Activity;
+        : preview?.kind === "scene"
+          ? SceneActivity
+          : Activity;
   const visibleActivities = activities.filter(
     (a) =>
       activityGroup(a.kind) === group &&
@@ -508,9 +515,11 @@ export default function Admin() {
                     ? "Jogo da memória: escolha três figuras diferentes por rodada. O app cria os pares automaticamente."
                     : editor.kind === "figures"
                       ? "Nível inicial: o app mostra a figura, fala a palavra, convida a criança a repetir e depois libera a seleção. A repetição é incentivada, não avaliada."
-                      : editor.kind === "association"
-                        ? "Escreva a pergunta falada, escolha uma pista visual e marque a resposta correta."
-                        : "Escreva a frase que será narrada e escolha as figuras da sequência. As palavras não aparecem para a criança."}
+                      : editor.kind === "scene"
+                        ? "Cena: use a mesma pista visual (a cena) em todas as rodadas e escreva uma pergunta por rodada — quem, o quê, onde. Marque a resposta correta entre as três figuras."
+                        : editor.kind === "association"
+                          ? "Escreva a pergunta falada, escolha uma pista visual e marque a resposta correta."
+                          : "Escreva a frase que será narrada e escolha as figuras da sequência. As palavras não aparecem para a criança."}
               </p>
             </div>
             {editor.content.rounds.map((round, index) => (

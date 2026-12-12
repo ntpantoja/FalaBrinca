@@ -192,24 +192,6 @@ export function Activity({
             <span className="picture-question">?</span>
           )}
         </div>
-        <button
-          className="listen big-listen"
-          aria-label={sentence ? "Ouvir a história" : "Ouvir a palavra"}
-          disabled={!sound}
-          onClick={() =>
-            speak(
-              sentence
-                ? `${round.answer}. Toque nas figuras na ordem.`
-                : adventure.difficulty === "beginner"
-                  ? `${round.answer}. Repita comigo: ${round.answer}.`
-                  : round.prompt,
-              adventure.difficulty === "beginner" ? targetAudio : undefined,
-            )
-          }
-        >
-          <span aria-hidden="true">🔊</span>
-          <span className="listen-label">Ouvir</span>
-        </button>
       </div>
       {sentence && (
         <div

@@ -1,6 +1,6 @@
 import { expandedCatalog } from "./expanded-catalog";
 export type ActivityKind =
-  "figures" | "association" | "sentence" | "puzzle" | "memory";
+  "figures" | "association" | "sentence" | "puzzle" | "memory" | "scene";
 export type Adventure = {
   id: string;
   title: string;
@@ -337,6 +337,7 @@ export const kindLabels: Record<ActivityKind, string> = {
   figures: "Identificar figuras",
   association: "Fazer associações",
   sentence: "Montar frases",
+  scene: "Cenas",
 };
 export type Choice = {
   name: string;
@@ -350,8 +351,79 @@ export type Round = {
   choices: Choice[];
   answer: string;
   scene?: string;
+  /** Pergunta de preferência: qualquer opção é aceita, sem erro. */
+  anyAnswer?: boolean;
   sequence?: Choice[];
   words?: string[];
   options?: string[];
 };
 export type ActivityContent = { id: string; rounds: Round[] };
+
+catalog.push(
+  {
+    id: "cena-hora-de-comer",
+    title: "Cena: hora de comer",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🍎",
+    color: "peach",
+    kind: "scene",
+    category: "foods",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-cachorro-no-parque",
+    title: "Cena: cachorro no parque",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🐶",
+    color: "mint",
+    kind: "scene",
+    category: "animals",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-escovar-os-dentes",
+    title: "Cena: escovar os dentes",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🪥",
+    color: "sky",
+    kind: "scene",
+    category: "objects",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-passeio-de-carro",
+    title: "Cena: passeio de carro",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🚗",
+    color: "butter",
+    kind: "scene",
+    category: "transports",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-regando-a-flor",
+    title: "Cena: regando a flor",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🌻",
+    color: "mint",
+    kind: "scene",
+    category: "nature",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-hora-de-dormir",
+    title: "Cena: hora de dormir",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🌙",
+    color: "lavender",
+    kind: "scene",
+    category: "emotions",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+);

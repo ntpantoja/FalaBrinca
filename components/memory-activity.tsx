@@ -22,12 +22,11 @@ export function MemoryActivity(props: DiscoveryProps) {
   const [lastWord, setLastWord] = useState("");
   const advancing = useRef(false);
   const items = props.content.rounds[step].choices;
-  const { speakInstruction, speakWord, audioError, stop } =
-    useActivityAudio(
-      props.sound,
-      props.voiceSettings.volume,
-      props.voiceSettings.rate,
-    );
+  const { speakInstruction, speakWord, audioError, stop } = useActivityAudio(
+    props.sound,
+    props.voiceSettings.volume,
+    props.voiceSettings.rate,
+  );
   const complete = matched.length === 3;
   // Written support: always show the pair names when labels are on, when
   // sound is off, or after an audio error.
@@ -112,7 +111,6 @@ export function MemoryActivity(props: DiscoveryProps) {
       count={props.content.rounds.length}
       sound={props.sound}
       onExit={props.onExit}
-      onListen={listen}
       complete={complete}
       onNext={next}
       finishLabel={props.finishLabel}
@@ -161,9 +159,7 @@ export function MemoryActivity(props: DiscoveryProps) {
         aria-label={`${matched.length} de 3 pares encontrados`}
         aria-live="polite"
       >
-        <span className="memory-pairs-text">
-          {matched.length} de 3 pares
-        </span>
+        <span className="memory-pairs-text">{matched.length} de 3 pares</span>
       </div>
       {showCaption && (
         <p className="game-caption">
