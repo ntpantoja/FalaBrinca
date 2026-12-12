@@ -647,13 +647,13 @@ export default function Library({
         </div>
       ) : reward ? (
         <section className="kids-completion">
-          <span>🎉</span>
+          <span>⭐</span>
           <h1>
             {categoryFinished
-              ? "Você completou a categoria!"
+              ? "Categoria concluída"
               : reward.level
-                ? `Trilha — Nível ${reward.level} concluído!`
-                : "Que bela descoberta!"}
+                ? `Trilha — Nível ${reward.level} concluído`
+                : "Atividade concluída"}
           </h1>
           <p>{reward.title}</p>
           {!mixed && (
@@ -965,7 +965,7 @@ export default function Library({
           )}
           {categoryFinished && (
             <div className="kids-card kids-empty">
-              <h2>Você completou a categoria!</h2>
+              <h2>Categoria concluída</h2>
               <button
                 className="kids-action purple-action"
                 onClick={() => navigate("categories")}

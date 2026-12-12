@@ -696,7 +696,13 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
   await paidApp(page);
   await page.addInitScript(() => {
     const spoken: string[] = [];
+    const audio: string[] = [];
     Object.defineProperty(window, "testSpoken", { value: spoken });
+    Object.defineProperty(window, "testAudio", { value: audio });
+    HTMLMediaElement.prototype.play = function () {
+      audio.push(this.src);
+      return Promise.resolve();
+    };
     window.speechSynthesis.speak = (utterance) => {
       spoken.push(utterance.text);
     };
@@ -751,20 +757,19 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
   const modelBox = await model.boundingBox();
   const optionsBox = await options.boundingBox();
   expect(optionsBox!.y).toBeGreaterThanOrEqual(modelBox!.y + modelBox!.height);
+  // Áudio profissional pré-gerado (MP3), sem voz robótica do aparelho.
   await expect
     .poll(() =>
       page.evaluate(() =>
-        (window as unknown as { testSpoken: string[] }).testSpoken.join(" "),
+        (window as unknown as { testAudio: string[] }).testAudio.join(" "),
       ),
     )
-    .toContain("LÁPIS");
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { testSpoken: string[] }).testSpoken.join(" "),
-      ),
-    )
-    .toContain("Repita comigo");
+    .toContain("/audio/");
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { testSpoken: string[] }).testSpoken,
+    ),
+  ).toHaveLength(0);
   const next = page.getByRole("button", { name: "Pratiquei esta palavra!" });
   await expect(next).toBeDisabled();
   await options.getByRole("button", { name: "LIVRO", exact: true }).click();
@@ -993,13 +998,14 @@ test("atividade inicia gravação automaticamente e narra a próxima figura sem 
   ).toHaveLength(0);
   await page.getByRole("button", { name: first.answer, exact: true }).click();
   await page.getByRole("button", { name: "Pratiquei esta palavra!" }).click();
-  expect(
-    (
-      await page.evaluate(
-        () => (window as unknown as { testSpoken: string[] }).testSpoken,
-      )
-    ).join(" "),
-  ).toContain(withAudio.rounds[1].answer);
+  // A palavra seguinte usa o MP3 pré-gerado, não a voz do aparelho.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { testAudio: string[] }).testAudio.join(" "),
+      ),
+    )
+    .toContain("/audio/");
 });
 
 test("cadastro oferece somente mensal e anual com renovação explícita", async ({

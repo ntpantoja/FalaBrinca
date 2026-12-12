@@ -1,4 +1,4 @@
-const CACHE = "falabrinca-v5";
+const CACHE = "falabrinca-v6";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -49,6 +49,7 @@ self.addEventListener("fetch", (event) => {
     return;
   if (
     url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/audio/") ||
     [
       "/manifest.webmanifest",
       "/icon.svg",

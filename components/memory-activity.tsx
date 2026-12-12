@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { DiscoveryFrame, type DiscoveryProps } from "./discovery-frame";
 import { Picture } from "./picture";
 import { useActivityAudio } from "../lib/use-activity-audio";
+import { audioPhrases } from "../lib/audio-phrases";
 import { shuffled } from "../lib/game-pieces";
 function deck() {
   return shuffled(
@@ -32,10 +33,7 @@ export function MemoryActivity(props: DiscoveryProps) {
   // sound is off, or after an audio error.
   const showCaption =
     props.voiceSettings.showLabels === true || !props.sound || !!audioError;
-  const listen = () =>
-    speakInstruction(
-      "Vamos encontrar os pares? Toque em duas cartas e procure os desenhos iguais.",
-    );
+  const listen = () => speakInstruction(audioPhrases.findPairs);
   useEffect(() => {
     listen();
     return stop;
@@ -78,8 +76,8 @@ export function MemoryActivity(props: DiscoveryProps) {
       props.onWordPracticed?.(choice);
       setFeedback(
         matched.length === 2
-          ? "Todos os pares encontrados!"
-          : "Você encontrou um par!",
+          ? "Todos os pares encontrados."
+          : "Par encontrado.",
       );
     } else {
       setRevealed([revealed[0], card.id]);

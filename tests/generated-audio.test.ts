@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { catalog } from "../lib/catalog";
+import { allContent } from "../lib/activity-content";
+import { audioPhrases } from "../lib/audio-phrases";
+import {
+  generatedPhraseAudio,
+  generatedWordAudio,
+  normalizeAudioText,
+} from "../lib/generated-audio";
+import { spokenWordForm, syllables } from "../lib/syllables";
+
+test("palavra falada: inteiro, sílabas pausadas, inteiro de novo", () => {
+  assert.equal(spokenWordForm("MAÇÃ"), "Maçã. Ma... cã. Maçã!");
+  assert.equal(
+    spokenWordForm("CACHORRO"),
+    "Cachorro. Ca... chor... ro. Cachorro!",
+  );
+  assert.equal(
+    spokenWordForm("BORBOLETA"),
+    "Borboleta. Bor... bo... le... ta. Borboleta!",
+  );
+  // Monossílabo não se divide.
+  assert.equal(spokenWordForm("SOL"), "Sol... sol!");
+  assert.equal(spokenWordForm("PÃO"), "Pão... pão!");
+});
+
+test("toda palavra falada do catálogo tem sílaba e áudio gerado", () => {
+  const kindById = new Map(catalog.map((a) => [a.id, a.kind]));
+  const words = new Set<string>();
+  for (const [id, content] of Object.entries(allContent)) {
+    for (const round of content.rounds) {
+      for (const choice of round.choices) words.add(choice.name);
+      if (kindById.get(id) !== "sentence") words.add(round.answer);
+    }
+  }
+  assert.ok(words.size > 200);
+  for (const word of words) {
+    assert.ok(syllables[word], `sem separação silábica: ${word}`);
+    const file = generatedWordAudio(word);
+    assert.ok(
+      file,
+      `sem áudio gerado: ${word} (rode scripts/generate-audio.ts)`,
+    );
+    assert.ok(
+      existsSync(join(process.cwd(), "public", file)),
+      `arquivo ausente: ${file}`,
+    );
+  }
+});
+
+test("frases fixas têm áudio gerado e nenhum elogio", () => {
+  for (const phrase of Object.values(audioPhrases)) {
+    assert.ok(
+      generatedPhraseAudio(phrase),
+      `sem áudio gerado: ${phrase} (rode scripts/generate-audio.ts)`,
+    );
+    assert.doesNotMatch(phrase, /muito bem|parabéns|você conseguiu|que legal/i);
+  }
+});
+
+test("normalização da chave do manifesto", () => {
+  assert.equal(normalizeAudioText("  Maçã. "), "maçã");
+  assert.equal(
+    normalizeAudioText("Qual figura   vem agora?"),
+    "qual figura vem agora",
+  );
+  assert.equal(generatedWordAudio("maçã"), generatedWordAudio("MAÇÃ"));
+});

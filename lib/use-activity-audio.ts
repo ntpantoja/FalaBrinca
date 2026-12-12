@@ -1,23 +1,32 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { activityAudioPlayer } from "./activity-audio-player";
+import { generatedPhraseAudio, generatedWordAudio } from "./generated-audio";
+import { spokenWordForm } from "./syllables";
 
 /**
- * Audio for one activity, with written support when sound fails.
+ * Áudio de uma atividade, com apoio escrito quando o som falha.
  *
- * Two separate entry points, on purpose:
- * - speakInstruction(text): always text-to-speech, never discarded.
- * - speakWord(audioUrl, fallbackText, instruction?): plays the recorded
- *   word first; if the recording fails, falls back to TTS of the word.
- *   When an instruction is given, it is spoken (TTS) after the recording,
- *   so the instruction is never lost when a recording exists.
+ * Ordem de preferência de cada trecho falado:
+ * 1. Gravação manual do admin (audioUrl da figura), quando existir.
+ * 2. MP3 profissional pré-gerado (public/audio/, ver lib/generated-audio.ts):
+ *    palavra no formato inteiro-sílabas-inteiro, frases em ritmo lento.
+ * 3. Voz do aparelho (speechSynthesis), para textos novos/editados que
+ *    ainda não têm arquivo gerado.
  *
- * Any TTS failure sets `audioError` to the text that could not be spoken,
- * so the UI can show it as visible text instead of silence.
+ * Velocidade: os arquivos gerados já nascem lentos (equivalente ao ajuste
+ * "Devagar", rate 0.8), então o playbackRate deles é rate/0.8 — no padrão
+ * fica 1, sem distorcer; "Bem devagar" (0.6) vira 0.75 e "Natural" (1)
+ * vira 1.25. Gravação manual e voz do aparelho seguem o rate direto.
+ *
+ * Se tudo falhar, `audioError` recebe o texto para a tela mostrar.
  */
+export type SpeakPart = { text: string } | { word: string; audioUrl?: string };
+
 export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
   const player = useRef<HTMLAudioElement | null>(null);
   const version = useRef(0);
+  const settle = useRef<(() => void) | null>(null);
   const voices = useRef<SpeechSynthesisVoice[]>([]);
   const [audioError, setAudioError] = useState<string | null>(null);
 
@@ -35,6 +44,8 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
 
   function stop() {
     version.current++;
+    settle.current?.();
+    settle.current = null;
     if (player.current) {
       player.current.onerror = null;
       player.current.onended = null;
@@ -46,31 +57,98 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
-  function speakTts(text: string, current: number) {
-    if (current !== version.current || !("speechSynthesis" in window)) {
-      // No TTS available at all: surface the text instead of silence.
-      if (current === version.current) setAudioError(text);
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "pt-BR";
-    const voice = voices.current.find(
-      (v) => v.lang.toLowerCase() === "pt-br",
-    );
-    if (voice) utterance.voice = voice;
-    utterance.volume = volume;
-    utterance.rate = rate;
-    utterance.onerror = () => {
-      if (current === version.current) setAudioError(text);
-    };
-    window.speechSynthesis.speak(utterance);
+  /** Toca um arquivo; resolve true se terminou, false se falhou/parou. */
+  function playFile(
+    url: string,
+    playbackRate: number,
+    current: number,
+  ): Promise<boolean> {
+    return new Promise((resolve) => {
+      if (current !== version.current) return resolve(false);
+      const audio = activityAudioPlayer();
+      player.current = audio;
+      let done = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        if (settle.current === stopResolve) settle.current = null;
+        resolve(ok && current === version.current);
+      };
+      const stopResolve = () => finish(false);
+      settle.current = stopResolve;
+      audio.onerror = () => finish(false);
+      audio.onended = () => finish(true);
+      audio.src = url;
+      audio.volume = volume;
+      audio.playbackRate = playbackRate;
+      void audio.play().catch(() => finish(false));
+    });
   }
 
-  function speakInstruction(text: string) {
+  /** Fala com a voz do aparelho; resolve true se falou, false se falhou. */
+  function speakTts(text: string, current: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      if (current !== version.current || !("speechSynthesis" in window))
+        return resolve(false);
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "pt-BR";
+      const voice = voices.current.find(
+        (v) => v.lang.toLowerCase() === "pt-br",
+      );
+      if (voice) utterance.voice = voice;
+      utterance.volume = volume;
+      utterance.rate = rate;
+      let done = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        if (settle.current === stopResolve) settle.current = null;
+        resolve(ok && current === version.current);
+      };
+      const stopResolve = () => finish(false);
+      settle.current = stopResolve;
+      utterance.onend = () => finish(true);
+      utterance.onerror = () => finish(false);
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+
+  async function speakPart(part: SpeakPart, current: number) {
+    if ("text" in part) {
+      const file = generatedPhraseAudio(part.text);
+      if (file && (await playFile(file, rate / 0.8, current))) return;
+      if (current !== version.current) return;
+      if (!(await speakTts(part.text, current)) && current === version.current)
+        setAudioError(part.text);
+      return;
+    }
+    // Palavra: gravação manual vence; depois o MP3 gerado; por fim a voz
+    // do aparelho, já no formato inteiro-sílabas-inteiro quando conhecido.
+    if (part.audioUrl && (await playFile(part.audioUrl, rate, current))) return;
+    if (current !== version.current) return;
+    const file = generatedWordAudio(part.word);
+    if (file && (await playFile(file, rate / 0.8, current))) return;
+    if (current !== version.current) return;
+    const spoken = spokenWordForm(part.word);
+    if (!(await speakTts(spoken, current)) && current === version.current)
+      setAudioError(part.word);
+  }
+
+  function speakSequence(parts: SpeakPart[]) {
     stop();
     setAudioError(null);
     if (!sound) return;
-    speakTts(text, version.current);
+    const current = version.current;
+    void (async () => {
+      for (const part of parts) {
+        if (current !== version.current) return;
+        await speakPart(part, current);
+      }
+    })();
+  }
+
+  function speakInstruction(text: string) {
+    speakSequence([{ text }]);
   }
 
   function speakWord(
@@ -78,43 +156,13 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
     fallbackText: string,
     instruction?: string,
   ) {
-    stop();
-    setAudioError(null);
-    if (!sound) return;
-    const current = version.current;
-    if (!audioUrl) {
-      // No recording: speak the word and the instruction, in that order.
-      speakTts(fallbackText, current);
-      if (instruction) speakTts(instruction, current);
-      return;
-    }
-    const audio = activityAudioPlayer();
-    player.current = audio;
-    audio.src = audioUrl;
-    audio.volume = volume;
-    // Recorded audio follows the same speed setting as the voice.
-    audio.playbackRate = rate;
-    let failed = false;
-    const fail = () => {
-      if (failed) return;
-      failed = true;
-      speakTts(fallbackText, current);
-      if (instruction) speakTts(instruction, current);
-    };
-    audio.onerror = fail;
-    audio.onended = () => {
-      if (current !== version.current) return;
-      if (instruction) speakTts(instruction, current);
-    };
-    void audio.play().catch(fail);
+    speakSequence([
+      { word: fallbackText, audioUrl },
+      ...(instruction ? [{ text: instruction } as SpeakPart] : []),
+    ]);
   }
 
-  /**
-   * Backwards-compatible entry point for callers that pass one text with an
-   * optional recording (components/activity.tsx). The recording is tried
-   * first; the text is spoken by TTS only if the recording fails, so the
-   * instruction is never discarded silently.
-   */
+  /** Compatível com chamadores antigos: frase, com gravação opcional da palavra. */
   function speak(text: string, audioUrl?: string) {
     if (audioUrl) speakWord(audioUrl, text);
     else speakInstruction(text);
@@ -124,5 +172,12 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
   useEffect(() => {
     if (!sound) stop();
   }, [sound]);
-  return { speak, speakInstruction, speakWord, audioError, stop };
+  return {
+    speak,
+    speakInstruction,
+    speakWord,
+    speakSequence,
+    audioError,
+    stop,
+  };
 }
