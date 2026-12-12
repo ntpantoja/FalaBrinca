@@ -764,7 +764,7 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
         (window as unknown as { testAudio: string[] }).testAudio.join(" "),
       ),
     )
-    .toContain("/audio/");
+    .toContain("activity-audio/generated/");
   expect(
     await page.evaluate(
       () => (window as unknown as { testSpoken: string[] }).testSpoken,
@@ -1005,7 +1005,7 @@ test("atividade inicia gravação automaticamente e narra a próxima figura sem 
         (window as unknown as { testAudio: string[] }).testAudio.join(" "),
       ),
     )
-    .toContain("/audio/");
+    .toContain("activity-audio/generated/");
 });
 
 test("cadastro oferece somente mensal e anual com renovação explícita", async ({

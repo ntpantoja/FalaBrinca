@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { catalog } from "../lib/catalog";
 import { allContent } from "../lib/activity-content";
 import { audioPhrases } from "../lib/audio-phrases";
@@ -39,23 +37,31 @@ test("toda palavra falada do catálogo tem sílaba e áudio gerado", () => {
   assert.ok(words.size > 200);
   for (const word of words) {
     assert.ok(syllables[word], `sem separação silábica: ${word}`);
-    const file = generatedWordAudio(word);
+    const url = generatedWordAudio(word);
     assert.ok(
-      file,
+      url,
       `sem áudio gerado: ${word} (rode scripts/generate-audio.ts)`,
     );
-    assert.ok(
-      existsSync(join(process.cwd(), "public", file)),
-      `arquivo ausente: ${file}`,
+    // Os MP3s vivem no Supabase Storage, não no repo.
+    assert.match(
+      url,
+      /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/activity-audio\/generated\/[a-f0-9]{20}\.mp3$/,
+      `URL inesperada para ${word}: ${url}`,
     );
   }
 });
 
 test("frases fixas têm áudio gerado e nenhum elogio", () => {
   for (const phrase of Object.values(audioPhrases)) {
+    const url = generatedPhraseAudio(phrase);
     assert.ok(
-      generatedPhraseAudio(phrase),
+      url,
       `sem áudio gerado: ${phrase} (rode scripts/generate-audio.ts)`,
+    );
+    assert.match(
+      url,
+      /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/activity-audio\/generated\/[a-f0-9]{20}\.mp3$/,
+      `URL inesperada para ${phrase}: ${url}`,
     );
     assert.doesNotMatch(phrase, /muito bem|parabéns|você conseguiu|que legal/i);
   }

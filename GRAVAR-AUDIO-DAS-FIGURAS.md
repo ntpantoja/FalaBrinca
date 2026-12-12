@@ -27,8 +27,10 @@ Os áudios de conteúdo ficam em arquivos públicos, como as ilustrações. Grav
 ## Áudios profissionais pré-gerados
 
 Todas as palavras, instruções e perguntas do catálogo têm MP3 com voz
-feminina pt-BR em ritmo lento, servidos de `public/audio/` e mapeados em
-`lib/audio-manifest.json`. A palavra é falada inteira, depois sílaba por
+feminina pt-BR em ritmo lento, hospedados no bucket público
+`activity-audio` do Supabase Storage (prefixo `generated/`, mesmo bucket
+das gravações manuais) e mapeados em `lib/audio-manifest.json` pelas URLs
+públicas. A palavra é falada inteira, depois sílaba por
 sílaba com pausas, depois inteira de novo ("Maçã. Ma... cã. Maçã!"); a
 separação silábica fica em `lib/syllables.ts` e as frases fixas em
 `lib/audio-phrases.ts`. Não há elogio falado: o feedback confirma o
@@ -40,6 +42,12 @@ Para regenerar (palavra ou frase nova, troca de voz):
 node --conditions=react-server --import tsx scripts/generate-audio.ts
 ```
 
-O script é retomável (pula arquivos existentes), atualiza o manifesto e
-apaga MP3s órfãos. Palavra nova no catálogo precisa da separação em
-`lib/syllables.ts` antes de rodar.
+O script gera os MP3s na pasta local `public/audio/` (staging, fora do
+git), é retomável (pula arquivos existentes), atualiza o manifesto e
+apaga MP3s órfãos locais. Com `NEXT_PUBLIC_SUPABASE_URL` e
+`SUPABASE_SERVICE_ROLE_KEY` no ambiente, ele também sobe os arquivos para
+`activity-audio/generated/`; sem as variáveis, suba os MP3s de
+`public/audio/` para esse prefixo no painel do Supabase (Storage) antes
+de publicar o manifesto novo. Palavra nova no catálogo precisa da
+separação em `lib/syllables.ts` antes de rodar. O bucket precisa aceitar
+`audio/mpeg` nos tipos permitidos (já configurado).

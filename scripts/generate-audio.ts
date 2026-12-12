@@ -9,11 +9,19 @@
  *   node --conditions=react-server --import tsx scripts/generate-audio.ts
  *   node --conditions=react-server --import tsx scripts/generate-audio.ts --dry-run
  *
- * - Um MP3 por texto único em public/audio/, nomeado por hash do conteúdo.
+ * - Um MP3 por texto único, nomeado por hash do conteúdo, gerado na pasta
+ *   local public/audio/ (staging, fora do git) e hospedado no bucket
+ *   público activity-audio do Supabase Storage, prefixo generated/.
+ *   O manifesto guarda as URLs públicas do Storage.
  * - Retomável: arquivos existentes são pulados; rode de novo após falha.
- * - Re-codifica para 48 kbps mono (a voz continua clara e o total cabe
- *   no repo/Vercel com folga).
- * - Ao final escreve lib/audio-manifest.json e apaga MP3s órfãos.
+ * - Re-codifica para 48 kbps mono (a voz continua clara e o total fica
+ *   em ~11 MB para 453 arquivos).
+ * - Ao final escreve lib/audio-manifest.json e apaga MP3s órfãos locais.
+ * - Upload: com NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no
+ *   ambiente, o script sobe os MP3s para generated/ (upsert). Sem as
+ *   variáveis, ele só gera e avisa que o upload ficou pendente — suba os
+ *   arquivos de public/audio/ para activity-audio/generated/ no painel
+ *   do Supabase (Storage) antes de publicar o manifesto novo.
  * - Palavra nova no catálogo: adicione a separação em lib/syllables.ts e
  *   rode este script. Frase nova: adicione em lib/audio-phrases.ts (e use
  *   a constante no componente) e rode de novo.
@@ -23,6 +31,7 @@ import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
+  readFileSync,
   readdirSync,
   renameSync,
   rmSync,
@@ -47,6 +56,13 @@ const PHRASE_SPEED = 85;
 const CONCURRENCY = 4;
 const AUDIO_DIR = join(process.cwd(), "public", "audio");
 const MANIFEST_PATH = join(process.cwd(), "lib", "audio-manifest.json");
+const SUPABASE_URL = (
+  process.env.NEXT_PUBLIC_SUPABASE_URL ??
+  "https://tmkujxsvchfgmhvvhvul.supabase.co"
+).replace(/\/$/, "");
+const STORAGE_PREFIX = "activity-audio/generated";
+const publicAudioUrl = (file: string) =>
+  `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_PREFIX}/${file}`;
 
 type Entry = { key: string; spoken: string; speed: number; file: string };
 
@@ -211,7 +227,7 @@ async function main() {
   const manifest: Record<string, string> = {};
   let bytes = 0;
   for (const entry of entries) {
-    manifest[entry.key] = `/audio/${entry.file}`;
+    manifest[entry.key] = publicAudioUrl(entry.file);
     bytes += statSync(join(AUDIO_DIR, entry.file)).size;
   }
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -226,6 +242,52 @@ async function main() {
     `Pronto: ${done} gerados, ${skipped} já existiam, ${pruned} órfãos apagados. ` +
       `Total ${(bytes / 1024 / 1024).toFixed(1)} MB em ${entries.length} arquivos.`,
   );
+  await upload(entries);
+}
+
+/**
+ * Sobe os MP3s para activity-audio/generated/ quando a service key está
+ * no ambiente. Sem ela, avisa: o manifesto só deve ser publicado depois
+ * que os arquivos estiverem no bucket.
+ */
+async function upload(entries: Entry[]) {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey) {
+    console.log(
+      "Upload NÃO feito (sem SUPABASE_SERVICE_ROLE_KEY no ambiente). " +
+        `Suba os MP3s de public/audio/ para ${STORAGE_PREFIX}/ no Supabase ` +
+        "Storage antes de publicar o manifesto novo.",
+    );
+    return;
+  }
+  let uploaded = 0;
+  const queue = [...entries];
+  async function worker() {
+    for (;;) {
+      const entry = queue.shift();
+      if (!entry) return;
+      const response = await fetch(
+        `${SUPABASE_URL}/storage/v1/object/${STORAGE_PREFIX}/${entry.file}`,
+        {
+          method: "POST",
+          headers: {
+            apikey: serviceKey as string,
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "audio/mpeg",
+            "x-upsert": "true",
+          },
+          body: readFileSync(join(AUDIO_DIR, entry.file)),
+        },
+      );
+      if (!response.ok)
+        throw new Error(
+          `upload ${entry.file}: HTTP ${response.status} ${await response.text()}`,
+        );
+      uploaded++;
+    }
+  }
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  console.log(`Upload concluído: ${uploaded} arquivos em ${STORAGE_PREFIX}/.`);
 }
 
 void main();

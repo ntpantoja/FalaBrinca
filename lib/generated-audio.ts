@@ -2,7 +2,8 @@ import manifest from "./audio-manifest.json";
 
 /**
  * Áudios profissionais pré-gerados (voz feminina pt-BR, ritmo lento),
- * servidos de public/audio/ e mapeados em lib/audio-manifest.json por
+ * hospedados no bucket público activity-audio do Supabase Storage
+ * (prefixo generated/) e mapeados em lib/audio-manifest.json por
  * scripts/generate-audio.ts. Chaves: "word:<texto>" para a palavra no
  * formato inteiro-sílabas-inteiro e "phrase:<texto>" para frases.
  * Sem arquivo no manifesto, o app volta para a voz do aparelho.

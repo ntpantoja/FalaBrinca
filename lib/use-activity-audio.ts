@@ -9,7 +9,7 @@ import { spokenWordForm } from "./syllables";
  *
  * Ordem de preferência de cada trecho falado:
  * 1. Gravação manual do admin (audioUrl da figura), quando existir.
- * 2. MP3 profissional pré-gerado (public/audio/, ver lib/generated-audio.ts):
+ * 2. MP3 profissional pré-gerado (Supabase Storage, ver lib/generated-audio.ts):
  *    palavra no formato inteiro-sílabas-inteiro, frases em ritmo lento.
  * 3. Voz do aparelho (speechSynthesis), para textos novos/editados que
  *    ainda não têm arquivo gerado.
