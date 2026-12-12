@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ActivityContent, Adventure, Choice } from "../lib/catalog";
 import { sequencePictures } from "../lib/pictures";
 import { useActivityAudio } from "../lib/use-activity-audio";
+import { audioPhrases, sentencePhrase } from "../lib/audio-phrases";
 import { Picture } from "./picture";
 export function Activity({
   adventure,
@@ -49,7 +50,7 @@ export function Activity({
   const choices = sentence
     ? [...sequence.slice(1), sequence[0]]
     : round.choices;
-  const { speak, stop } = useActivityAudio(
+  const { speakInstruction, speakWord, speakSequence, stop } = useActivityAudio(
     sound,
     voiceSettings?.volume ?? 1,
     voiceSettings?.rate ?? 0.8,
@@ -58,14 +59,15 @@ export function Activity({
     (c) => c.name === round.answer,
   )?.audio_url;
   useEffect(() => {
-    speak(
-      sentence
-        ? `Vamos contar uma história com figuras. ${round.answer}. Toque nas figuras na ordem.`
-        : adventure.difficulty === "beginner"
-          ? `${round.answer}. Repita comigo: ${round.answer}. Depois, toque na mão para escolher a figura.`
-          : round.prompt,
-      adventure.difficulty === "beginner" ? targetAudio : undefined,
-    );
+    if (sentence)
+      speakSequence([
+        { text: audioPhrases.storyIntro },
+        { text: sentencePhrase(round.answer) },
+        { text: audioPhrases.storyOrder },
+      ]);
+    else if (adventure.difficulty === "beginner")
+      speakWord(targetAudio, round.answer, audioPhrases.repeatWithMe);
+    else speakInstruction(round.prompt);
     return stop;
   }, [step, sound]);
   const targetChoice = round.choices.find((c) => c.name === round.answer) ?? {
@@ -78,16 +80,10 @@ export function Activity({
       round.answer,
       sentence ? name === sequence[words.length].name : name === round.answer,
     );
-    const selectedAudio = choices.find(
-      (choice) => choice.name === name,
-    )?.audio_url;
     if (sentence) {
       if (name !== sequence[words.length].name) {
         setFeedback("Vamos tentar outra figura.");
-        speak(
-          "Vamos por partes? Escolha a próxima figura da história.",
-          selectedAudio,
-        );
+        speakInstruction(audioPhrases.storyWrong);
         return;
       }
       const next = [...words, name];
@@ -96,30 +92,23 @@ export function Activity({
         setCorrect(true);
         // A palavra conta como praticada na primeira seleção correta.
         onWordPracticed?.(targetChoice);
-        setFeedback("História completa!");
-        speak(
-          `Muito bem! ${round.answer}. Que tal contar juntos?`,
-          selectedAudio,
-        );
+        setFeedback("História montada.");
+        // Sem elogio: repete a frase montada.
+        speakInstruction(sentencePhrase(round.answer));
       } else {
-        setFeedback("Isso! Qual figura vem agora?");
-        speak("Isso! Qual figura vem agora?", selectedAudio);
+        setFeedback("Qual figura vem agora?");
+        speakInstruction(audioPhrases.whichFigureNext);
       }
     } else if (name === round.answer) {
       setCorrect(true);
       // A palavra conta como praticada na primeira seleção correta.
       onWordPracticed?.(targetChoice);
-      setFeedback("Isso!");
-      speak(
-        `Isso! ${round.answer.toLowerCase()}. Que tal falar com seu adulto?`,
-        targetAudio,
-      );
+      setFeedback("Figura encontrada.");
+      // Sem elogio: só repete a palavra (inteiro-sílabas-inteiro).
+      speakWord(targetAudio, round.answer);
     } else {
       setFeedback("Vamos tentar de novo.");
-      speak(
-        "Vamos tentar de novo? Observe as figuras com seu adulto.",
-        selectedAudio,
-      );
+      speakInstruction(audioPhrases.tryAgainAdult);
     }
   }
   function next() {
@@ -221,7 +210,7 @@ export function Activity({
             aria-label="Ir para a seleção da figura"
             onClick={() => {
               setSelecting(true);
-              speak(`Agora encontre: ${round.answer}.`);
+              speakWord(targetAudio, round.answer, audioPhrases.findSameFigure);
             }}
           >
             👆
@@ -256,7 +245,7 @@ export function Activity({
       )}
       <div className="picture-feedback" aria-live="polite">
         <span aria-hidden="true">
-          {correct ? "🌟 🎉 🌟" : feedback ? "🌿 💛" : "✦ ✦ ✦"}
+          {correct ? "⭐" : feedback ? "🌿 💛" : "✦ ✦ ✦"}
         </span>
         <span className="picture-feedback-text">{feedback}</span>
       </div>
@@ -267,11 +256,8 @@ export function Activity({
             aria-label="Uma ajudinha"
             onClick={() => {
               setHint((value) => !value);
-              speak(
-                sentence
-                  ? round.answer
-                  : `Procure ${round.answer.toLowerCase()}.`,
-              );
+              if (sentence) speakInstruction(sentencePhrase(round.answer));
+              else speakWord(targetAudio, round.answer);
             }}
           >
             💡
@@ -284,7 +270,7 @@ export function Activity({
             onClick={() => {
               setWords([]);
               setFeedback("");
-              speak("Vamos contar de novo.");
+              speakInstruction(audioPhrases.storyRestart);
             }}
           >
             ↺

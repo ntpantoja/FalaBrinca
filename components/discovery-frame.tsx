@@ -67,7 +67,7 @@ export function DiscoveryFrame({
       <div className="discovery-tools">
         <span aria-hidden="true">
           {complete
-            ? "🌟 🎉 🌟"
+            ? "⭐"
             : adventure.kind === "puzzle"
               ? "👆 🧩 → 🖼️"
               : "👀 🃏 🃏"}
@@ -83,10 +83,10 @@ export function DiscoveryFrame({
       {children}
       <p className="discovery-feedback" role="status">
         <span aria-hidden="true">
-          {complete ? "🎉" : feedback ? "🌿 💛" : "✨"}
+          {complete ? "⭐" : feedback ? "🌿 💛" : "✨"}
         </span>{" "}
         <span className="discovery-feedback-text">
-          {feedback || (complete ? "Você conseguiu!" : "")}
+          {feedback || (complete ? "Atividade concluída." : "")}
         </span>
       </p>
       <button

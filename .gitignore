@@ -6,3 +6,6 @@ out/
 *.tsbuildinfo
 test-results/
 playwright-report/
+
+# Staging local dos áudios gerados (hospedados no Supabase Storage)
+public/audio/

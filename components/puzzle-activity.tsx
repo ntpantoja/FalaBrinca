@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { DiscoveryFrame, type DiscoveryProps } from "./discovery-frame";
 import { useActivityAudio } from "../lib/use-activity-audio";
+import { audioPhrases } from "../lib/audio-phrases";
 import { placePuzzlePiece, shuffled } from "../lib/game-pieces";
 import type { Choice } from "../lib/catalog";
 const positions = [
@@ -99,11 +100,7 @@ export function PuzzleActivity(props: DiscoveryProps) {
   const showCaption =
     props.voiceSettings.showLabels === true || !props.sound || !!audioError;
   const listen = () =>
-    speakWord(
-      target.audio_url,
-      target.name,
-      `Vamos montar ${target.name.toLowerCase()}? Arraste as quatro peças para o quadro.`,
-    );
+    speakWord(target.audio_url, target.name, audioPhrases.buildPuzzle);
   useEffect(() => {
     listen();
     return stop;
@@ -114,27 +111,24 @@ export function PuzzleActivity(props: DiscoveryProps) {
     if (placed.current[slot] !== null) {
       props.onAttempt(target.name, false);
       setFeedback("Esse espaço já está preenchido. Escolha outro espaço.");
-      speakInstruction("Esse espaço já está preenchido. Escolha outro espaço.");
+      speakInstruction(audioPhrases.slotFilled);
       return;
     }
     const next = placePuzzlePiece(placed.current, piece, slot);
     props.onAttempt(target.name, !!next);
     if (!next) {
       setFeedback("Vamos tentar outro espaço, sem pressa.");
-      speakInstruction("Vamos tentar outro espaço, sem pressa.");
+      speakInstruction(audioPhrases.tryAnotherSlot);
       return;
     }
     placed.current = next;
     setSlots(next);
     setSelected(null);
     if (next.every((p) => p !== null)) {
-      setFeedback("Você montou a figura!");
-      speakWord(
-        target.audio_url,
-        target.name,
-        `Você montou ${target.name.toLowerCase()}!`,
-      );
-    } else setFeedback("Isso! Mais uma peça encontrou seu lugar.");
+      setFeedback("Figura montada.");
+      // Sem elogio: só repete a palavra (inteiro-sílabas-inteiro).
+      speakWord(target.audio_url, target.name);
+    } else setFeedback("Peça no lugar.");
   }
   function startDrag(
     event: ReactPointerEvent<HTMLButtonElement>,

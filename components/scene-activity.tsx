@@ -3,6 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Mic, Pause, Play } from "lucide-react";
 import type { Adventure, ActivityContent, Choice } from "../lib/catalog";
 import { useActivityAudio } from "../lib/use-activity-audio";
+import {
+  audioPhrases,
+  confirmationPhrase,
+  yourTurnSaying,
+} from "../lib/audio-phrases";
 import { Picture } from "./picture";
 import { categories } from "../lib/content-validation";
 type Props = {
@@ -76,19 +81,20 @@ export function SceneActivity({
     if (correct) {
       setChosen(choice.name);
       setStage("success");
+      // Sem elogio: confirma só o conteúdo da resposta.
       if (round.anyAnswer) {
-        setFeedback("Que legal! Obrigado por contar.");
-        speakInstruction(`Que legal! ${choice.name.toLowerCase()}.`);
+        setFeedback(confirmationPhrase(choice.name));
+        speakInstruction(confirmationPhrase(choice.name));
       } else {
         lastCorrect.current = target;
         onWordPracticed?.(target);
-        setFeedback(`Isso! ${target.name.toLowerCase()}.`);
-        speakInstruction(`Isso! ${target.name.toLowerCase()}.`);
+        setFeedback(confirmationPhrase(target.name));
+        speakInstruction(confirmationPhrase(target.name));
       }
     } else {
       setStage("retry");
       setFeedback("Vamos olhar a cena de novo?");
-      speakInstruction("Vamos olhar a cena de novo, sem pressa.");
+      speakInstruction(audioPhrases.lookSceneAgain);
     }
   }
   function next() {
@@ -168,9 +174,9 @@ export function SceneActivity({
           onClick={() => {
             setMyTurn(true);
             speakInstruction(
-              stage === "success"
-                ? `Agora é sua vez de falar: ${chosen?.toLowerCase()}. Não estamos gravando sua voz.`
-                : "Agora é sua vez de falar. Não estamos gravando sua voz.",
+              stage === "success" && chosen
+                ? yourTurnSaying(chosen)
+                : audioPhrases.yourTurnNotRecording,
             );
           }}
         >

@@ -9,3 +9,4 @@ import "./game-pieces.test.ts";
 
 import "./progress-sync.test.ts";
 import "./daily-usage.test.ts";
+import "./generated-audio.test.ts";

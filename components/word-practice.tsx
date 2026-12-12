@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Mic, Pause, Play, Check } from "lucide-react";
 import type { Adventure, ActivityContent, Choice } from "../lib/catalog";
 import { useActivityAudio } from "../lib/use-activity-audio";
+import { audioPhrases } from "../lib/audio-phrases";
 import { Picture } from "./picture";
 import { categories } from "../lib/content-validation";
 import type { PracticeData } from "../lib/practice-progress";
@@ -55,17 +56,10 @@ export function WordPractice({
   const advancing = useRef(false);
   const round = content.rounds[step];
   const target = round.choices.find((c) => c.name === round.answer)!;
-  const { speakInstruction, speakWord, audioError, stop } = useActivityAudio(
-    sound,
-    settings.volume,
-    settings.rate,
-  );
+  const { speakInstruction, speakWord, speakSequence, audioError, stop } =
+    useActivityAudio(sound, settings.volume, settings.rate);
   useEffect(() => {
-    speakWord(
-      target.audio_url,
-      round.answer,
-      "Repita comigo. Agora escolha o desenho igual ao de cima.",
-    );
+    speakWord(target.audio_url, round.answer, audioPhrases.wordInstruction);
     return stop;
   }, [step, sound]);
   function go(index: number) {
@@ -86,12 +80,13 @@ export function WordPractice({
         setPracticed((old) => new Set(old).add(step));
       }
       setStage("success");
-      setFeedback("Isso! Você encontrou a figura.");
-      speakWord(target.audio_url, round.answer, `Isso! ${round.answer}.`);
+      setFeedback("Figura encontrada.");
+      // Sem elogio: só repete a palavra (inteiro-sílabas-inteiro).
+      speakWord(target.audio_url, round.answer);
     } else {
       setStage("retry");
       setFeedback("Vamos tentar de novo?");
-      speakInstruction("Vamos tentar outra figura, sem pressa.");
+      speakInstruction(audioPhrases.tryAnotherFigure);
     }
   }
   function done() {
@@ -180,9 +175,11 @@ export function WordPractice({
           aria-label="Minha vez de repetir, sem gravação"
           onClick={() => {
             setMyTurn(true);
-            speakInstruction(
-              `Agora é sua vez de falar: ${round.answer}. Não estamos gravando sua voz.`,
-            );
+            speakSequence([
+              { text: audioPhrases.yourTurn },
+              { word: round.answer, audioUrl: target.audio_url },
+              { text: audioPhrases.notRecording },
+            ]);
           }}
         >
           <Mic size={32} />

@@ -1,4 +1,4 @@
-const CACHE = "falabrinca-v5";
+const CACHE = "falabrinca-v7";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -23,6 +23,34 @@ self.addEventListener("activate", (event) => {
 });
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  // Áudios pré-gerados no Supabase Storage (bucket público activity-audio):
+  // cache-first para repetir sem baixar de novo. O fetch em modo CORS
+  // (o Storage responde Access-Control-Allow-Origin: *) gera resposta
+  // cacheável, ao contrário do pedido opaco do elemento de áudio.
+  if (
+    event.request.method === "GET" &&
+    url.hostname.endsWith(".supabase.co") &&
+    url.pathname.startsWith(
+      "/storage/v1/object/public/activity-audio/generated/",
+    )
+  ) {
+    event.respondWith(
+      caches.match(event.request).then(
+        (cached) =>
+          cached ||
+          fetch(event.request.url, { mode: "cors" }).then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches
+                .open(CACHE)
+                .then((cache) => cache.put(event.request, copy));
+            }
+            return response;
+          }),
+      ),
+    );
+    return;
+  }
   if (
     event.request.method !== "GET" ||
     url.origin !== self.location.origin ||
