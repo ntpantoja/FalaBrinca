@@ -246,13 +246,17 @@ for (const activity of catalog)
       r.fulfill({ json: { activities: [activity], role: "subscriber" } }),
     );
     await page.goto("/atividades");
-    await page.getByRole("button", { name: "Começar Atividade" }).click();
+    // Cenas têm modo próprio na tela inicial; o resto entra pela trilha.
+    await page
+      .getByRole("button", {
+        name: activity.kind === "scene" ? "Cenas" : "Começar Atividade",
+        exact: true,
+      })
+      .click();
     await page
       .getByRole("button", { name: categories[activity.category], exact: true })
       .click();
-    await page
-      .getByRole("button", { name: `Jogar ${activity.title}`, exact: true })
-      .click();
+    // Entrada direta: tocar na categoria já abre a atividade.
     await page
       .locator(
         activity.kind === "figures"
@@ -261,7 +265,9 @@ for (const activity of catalog)
             ? ".puzzle-board"
             : activity.kind === "memory"
               ? ".memory-grid"
-              : ".picture-prompt",
+              : activity.kind === "scene"
+                ? ".scene-card"
+                : ".picture-prompt",
       )
       .waitFor();
     for (const [index, round] of content[activity.id].rounds.entries()) {
@@ -304,15 +310,19 @@ for (const activity of catalog)
           name:
             activity.kind === "figures"
               ? "Pratiquei esta palavra!"
-              : index === 2
-                ? "Ganhar minhas estrelas"
-                : "Próxima descoberta",
+              : activity.kind === "scene"
+                ? index === content[activity.id].rounds.length - 1
+                  ? "Ganhar minha estrela"
+                  : "Próxima pergunta"
+                : index === 2
+                  ? "Ganhar minhas estrelas"
+                  : "Próxima descoberta",
         })
         .click();
     }
     await expect(page.locator(".reward-stars")).toContainText(
-      // Regra única (PR-3): 1 estrela por rodada em todos os jogos.
-      "+3",
+      // Regra única (PR-3): 1 estrela por rodada; na cena, 1 pela cena toda.
+      activity.kind === "scene" ? "+1" : "+3",
     );
     await expect
       .poll(() =>
@@ -605,9 +615,6 @@ test("painel de referência, metas, progresso, gráfico, exportação e configur
     fullPage: true,
   });
   await page.getByRole("button", { name: "Alimentos", exact: true }).click();
-  await page
-    .getByRole("button", { name: `Jogar ${catalog[0].title}`, exact: true })
-    .click();
   await page.locator(".word-hero-card").waitFor();
   await page.screenshot({
     path: "/tmp/falabrinca-referencia-palavra.png",
@@ -725,9 +732,6 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
     .getByRole("button", { name: "Começar Atividade", exact: true })
     .click();
   await page.getByRole("button", { name: "Objetos", exact: true }).click();
-  await page
-    .getByRole("button", { name: `Jogar ${activity.title}`, exact: true })
-    .click();
   const model = page.getByRole("img", {
     name: "Figura para imitar: LÁPIS",
     exact: true,
@@ -802,9 +806,6 @@ test("imagem indisponível mostra desenho alternativo e não quebra a atividade"
     .getByRole("button", { name: "Começar Atividade", exact: true })
     .click();
   await page.getByRole("button", { name: "Alimentos", exact: true }).click();
-  await page
-    .getByRole("button", { name: `Jogar ${catalog[0].title}`, exact: true })
-    .click();
   await expect(page.locator(".word-hero-card")).toContainText("🍎");
   await expect(page.locator(".word-hero-card img")).toHaveCount(0);
 });
@@ -978,9 +979,6 @@ test("atividade inicia gravação automaticamente e narra a próxima figura sem 
     .getByRole("button", { name: "Começar Atividade", exact: true })
     .click();
   await page.getByRole("button", { name: "Alimentos", exact: true }).click();
-  await page
-    .getByRole("button", { name: `Jogar ${catalog[0].title}`, exact: true })
-    .click();
   await expect
     .poll(async () =>
       page.evaluate(
@@ -1304,9 +1302,6 @@ test("quebra-cabeça funciona por arraste real de toque, aceita tentativas e for
   const activity = catalog.find(
     (a) => a.kind === "puzzle" && a.category === "animals",
   )!;
-  await page
-    .getByRole("button", { name: `Jogar ${activity.title}`, exact: true })
-    .click();
   await expect(page.locator(".puzzle-board")).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setTouchEmulationEnabled", {
@@ -1372,9 +1367,6 @@ test("memória esconde pares diferentes e mantém os pares encontrados, sem leit
   const activity = catalog.find(
     (a) => a.kind === "memory" && a.category === "foods",
   )!;
-  await page
-    .getByRole("button", { name: `Jogar ${activity.title}`, exact: true })
-    .click();
   await expect(page.locator(".memory-card")).toHaveCount(6);
   await page.locator('[data-memory-pair="0"]').nth(0).click();
   await page.locator('[data-memory-pair="1"]').nth(0).click();
@@ -1552,14 +1544,8 @@ test("trilha da categoria encadeia jogos e desbloqueia o nível seguinte", async
 
   await page.goto("/atividades");
   await openCategory();
-  await expect(page.locator(".kids-activity-open")).toHaveCount(1);
-  await expect(
-    page.getByRole("button", { name: "Nível 2, bloqueado" }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Nível 3, bloqueado" }),
-  ).toBeDisabled();
-  await page.getByRole("button", { name: `Jogar ${games[0].title}` }).click();
+  // Entrada direta: tocar na categoria já abre o primeiro jogo.
+  await expect(page.locator(".word-hero-card")).toBeVisible();
   await finishFigures(games[0].id);
   await page.getByRole("button", { name: "Próxima atividade" }).click();
   await finishFigures(games[1].id);
@@ -1576,10 +1562,7 @@ test("trilha da categoria encadeia jogos e desbloqueia o nível seguinte", async
 
   await page.reload();
   await openCategory();
-  await expect(
-    page.getByRole("button", { name: `Jogar ${games[2].title}` }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Nível 2, disponível" }).click();
+  // Nível 1 concluído: a entrada direta cai no nível 2 desbloqueado.
   await expect(page.locator(".picture-prompt")).toBeVisible();
 });
 
@@ -1598,12 +1581,9 @@ test("mistura as rodadas da categoria entre os cadeados até o final", async ({
   await page.goto("/atividades");
   await page.getByRole("button", { name: "Começar Atividade" }).click();
   await page.getByRole("button", { name: "Animais", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Animais" })).toBeVisible();
+  // Entrada direta na primeira rodada da trilha.
+  await expect(page.locator(".word-hero-card")).toBeVisible();
   await expect(page.getByText("Animais grandes")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Nível 2, bloqueado" }),
-  ).toBeDisabled();
-  await page.getByRole("button", { name: "Jogar próxima rodada" }).click();
 
   // A failed fetch must keep credit for the finished round and retry the next one.
   await page.route(
@@ -1671,9 +1651,6 @@ test("meta de tempo registra prática mas exclui pausa", async ({ page }) => {
     .getByRole("button", { name: "Começar Atividade", exact: true })
     .click();
   await page.getByRole("button", { name: "Alimentos", exact: true }).click();
-  await page
-    .getByRole("button", { name: `Jogar ${catalog[0].title}`, exact: true })
-    .click();
   await expect(page.locator(".word-hero-card")).toBeVisible();
   await page.clock.fastForward(61000);
   await page

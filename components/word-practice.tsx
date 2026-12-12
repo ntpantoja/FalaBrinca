@@ -1,16 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Volume2,
-  Mic,
-  Star,
-  Lock,
-  Pause,
-  Play,
-  Check,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Mic, Pause, Play, Check } from "lucide-react";
 import type { Adventure, ActivityContent, Choice } from "../lib/catalog";
 import { useActivityAudio } from "../lib/use-activity-audio";
 import { Picture } from "./picture";
@@ -59,15 +49,17 @@ export function WordPractice({
   const [feedback, setFeedback] = useState("");
   const [myTurn, setMyTurn] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [unlocked, setUnlocked] = useState(0);
   // Estado (não ref): a estrela só aparece depois de praticar (E9).
   const [practiced, setPracticed] = useState<Set<number>>(new Set());
   // Trava contra onComplete() duplo, como em memória/quebra-cabeça (E5).
   const advancing = useRef(false);
   const round = content.rounds[step];
   const target = round.choices.find((c) => c.name === round.answer)!;
-  const { speakInstruction, speakWord, audioError, stop } =
-    useActivityAudio(sound, settings.volume, settings.rate);
+  const { speakInstruction, speakWord, audioError, stop } = useActivityAudio(
+    sound,
+    settings.volume,
+    settings.rate,
+  );
   useEffect(() => {
     speakWord(
       target.audio_url,
@@ -111,7 +103,6 @@ export function WordPractice({
       onComplete();
       return;
     }
-    setUnlocked((n) => Math.max(n, step + 1));
     go(step + 1);
   }
   useEffect(() => {
@@ -137,30 +128,6 @@ export function WordPractice({
             Rodada {step + 1} de {content.rounds.length}
           </span>
         )}
-      </div>
-      <div className="word-levels" aria-label="Palavras da atividade">
-        {content.rounds.map((r, index) => (
-          <button
-            key={index}
-            className={step === index ? "current" : ""}
-            disabled={index > unlocked}
-            aria-label={`Palavra ${index + 1}${index > unlocked ? ", bloqueada" : ""}`}
-            onClick={() => go(index)}
-          >
-            {index > unlocked ? (
-              <Lock size={20} />
-            ) : (
-              <span className="word-stars">
-                {practiced.has(index) ? (
-                  <Check size={23} />
-                ) : (
-                  <Star size={25} fill="#fcd651" />
-                )}
-              </span>
-            )}
-            <small>{index + 1}</small>
-          </button>
-        ))}
       </div>
       <div
         className={`word-hero-card ${stage === "success" ? "word-correct" : ""}`}
@@ -209,17 +176,6 @@ export function WordPractice({
           <ArrowLeft size={21} />
         </button>
         <button
-          className="word-listen"
-          aria-label="Ouvir a palavra"
-          disabled={!sound}
-          onClick={() =>
-            speakWord(target.audio_url, round.answer, "Repita comigo.")
-          }
-        >
-          <Volume2 size={29} />
-          <span>Ouvir</span>
-        </button>
-        <button
           className={`word-mic ${myTurn ? "my-turn" : ""}`}
           aria-label="Minha vez de repetir, sem gravação"
           onClick={() => {
@@ -238,7 +194,7 @@ export function WordPractice({
           : feedback ||
             (myTurn
               ? "Sua vez de falar. Não gravamos sua voz."
-              : "Ouça, repita e escolha abaixo o desenho igual ao de cima.")}
+              : "Repita e escolha abaixo o desenho igual ao de cima.")}
       </p>
       <button
         className={`kids-action learned-action${stage === "retry" ? " retry-action" : ""}`}

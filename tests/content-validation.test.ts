@@ -71,3 +71,26 @@ test("áudios gravados são preservados nas figuras e sequências; URLs insegura
     sequence[0].audio_url,
   );
 });
+
+test("cena valida com imagem em todas as perguntas e preserva anyAnswer", () => {
+  const scene = catalog.find((a) => a.kind === "scene")!;
+  const value = validateActivity({
+    ...scene,
+    published: true,
+    content: { id: scene.id, rounds: allContent[scene.id].rounds },
+  });
+  assert.ok(value);
+  assert.equal(value.kind, "scene");
+  assert.ok(value.content.rounds.every((r) => r.scene));
+  assert.equal(value.content.rounds.filter((r) => r.anyAnswer).length, 1);
+  const semCena = structuredClone(allContent[scene.id].rounds);
+  delete semCena[0].scene;
+  assert.equal(
+    validateActivity({
+      ...scene,
+      published: true,
+      content: { id: scene.id, rounds: semCena },
+    }),
+    null,
+  );
+});

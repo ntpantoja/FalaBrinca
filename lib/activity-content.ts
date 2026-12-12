@@ -49,6 +49,38 @@ function phrases(id: string, items: [string, string[]][]): ActivityContent {
   };
 }
 const c = (name: string, emoji: string): Choice => ({ name, emoji });
+type SceneQuestion = {
+  prompt: string;
+  answer: Choice;
+  options: [Choice, Choice];
+  anyAnswer?: boolean;
+};
+/**
+ * Cena: uma única imagem (composição de emojis) e várias perguntas sobre
+ * ela — quem, o quê, onde e uma de preferência ou emoção. A última
+ * pergunta pode ser de preferência (anyAnswer): qualquer opção é aceita.
+ */
+function scene(
+  id: string,
+  picture: string,
+  questions: SceneQuestion[],
+): ActivityContent {
+  return {
+    id,
+    rounds: questions.map((q, i) => ({
+      prompt: q.prompt,
+      hint: "Olhe a cena com a criança e converse sobre a resposta.",
+      scene: picture,
+      answer: q.answer.name,
+      ...(q.anyAnswer ? { anyAnswer: true } : {}),
+      choices:
+        i % 2
+          ? [q.options[0], q.answer, q.options[1]]
+          : [q.answer, q.options[0], q.options[1]],
+    })),
+  };
+}
+
 const extra: ActivityContent[] = [
   figures("sentimentos-iniciais", [
     ["FELIZ", "😊", "Uma carinha que pode mostrar alegria."],
@@ -335,6 +367,142 @@ const extra: ActivityContent[] = [
     ["🌱 🌿", ["A", "PLANTA", "CRESCE"]],
     ["👧 🌻", ["A", "MENINA", "REGA", "A", "FLOR"]],
     ["🐝 🌼", ["A", "ABELHA", "POUSA", "NA", "FLOR"]],
+  ]),
+
+  scene("cena-hora-de-comer", "👦 🍎 🍽️", [
+    {
+      prompt: "Quem está comendo?",
+      answer: c("O MENINO", "👦"),
+      options: [c("A VOVÓ", "👵"), c("O GATO", "🐱")],
+    },
+    {
+      prompt: "O que o menino está comendo?",
+      answer: c("MAÇÃ", "🍎"),
+      options: [c("BOLA", "⚽"), c("LIVRO", "📖")],
+    },
+    {
+      prompt: "Onde o menino está?",
+      answer: c("NA COZINHA", "🍳"),
+      options: [c("NO PARQUE", "🌳"), c("NA PRAIA", "🏖️")],
+    },
+    {
+      prompt: "Você gosta de maçã?",
+      answer: c("SIM", "😊"),
+      options: [c("NÃO", "🙁"), c("UM POUCO", "🙂")],
+      anyAnswer: true,
+    },
+  ]),
+  scene("cena-cachorro-no-parque", "🐶 ⚽ 🌳", [
+    {
+      prompt: "Quem está brincando?",
+      answer: c("O CACHORRO", "🐶"),
+      options: [c("O PEIXE", "🐟"), c("A VOVÓ", "👵")],
+    },
+    {
+      prompt: "Com o que ele brinca?",
+      answer: c("BOLA", "⚽"),
+      options: [c("COLHER", "🥄"), c("SAPATO", "👟")],
+    },
+    {
+      prompt: "Onde ele está?",
+      answer: c("NO PARQUE", "🌳"),
+      options: [c("NA CAMA", "🛏️"), c("NO BANHO", "🛁")],
+    },
+    {
+      prompt: "Como o cachorro está?",
+      answer: c("FELIZ", "😊"),
+      options: [c("TRISTE", "😢"), c("BRAVO", "😠")],
+    },
+  ]),
+  scene("cena-escovar-os-dentes", "👧 🪥 🦷", [
+    {
+      prompt: "Quem está escovando os dentes?",
+      answer: c("A MENINA", "👧"),
+      options: [c("O MENINO", "👦"), c("O GATO", "🐱")],
+    },
+    {
+      prompt: "O que ela usa?",
+      answer: c("ESCOVA", "🪥"),
+      options: [c("BOLA", "⚽"), c("BONÉ", "🧢")],
+    },
+    {
+      prompt: "Onde ela está?",
+      answer: c("NO BANHEIRO", "🚿"),
+      options: [c("NO PARQUE", "🌳"), c("NA COZINHA", "🍳")],
+    },
+    {
+      prompt: "Você escova os dentes?",
+      answer: c("SIM", "😊"),
+      options: [c("NÃO", "🙁"), c("ÀS VEZES", "🙂")],
+      anyAnswer: true,
+    },
+  ]),
+  scene("cena-passeio-de-carro", "👨 🚗 🛣️", [
+    {
+      prompt: "Quem está dirigindo?",
+      answer: c("O PAPAI", "👨"),
+      options: [c("A VOVÓ", "👵"), c("O CACHORRO", "🐶")],
+    },
+    {
+      prompt: "O que ele dirige?",
+      answer: c("CARRO", "🚗"),
+      options: [c("BICICLETA", "🚲"), c("BARCO", "⛵")],
+    },
+    {
+      prompt: "Onde o carro está?",
+      answer: c("NA RUA", "🛣️"),
+      options: [c("NO MAR", "🌊"), c("NO CÉU", "☁️")],
+    },
+    {
+      prompt: "Você gosta de passear de carro?",
+      answer: c("SIM", "😊"),
+      options: [c("NÃO", "🙁"), c("UM POUCO", "🙂")],
+      anyAnswer: true,
+    },
+  ]),
+  scene("cena-regando-a-flor", "👧 🌻 💧", [
+    {
+      prompt: "Quem está regando a flor?",
+      answer: c("A MENINA", "👧"),
+      options: [c("O MENINO", "👦"), c("O GATO", "🐱")],
+    },
+    {
+      prompt: "O que ela está regando?",
+      answer: c("FLOR", "🌻"),
+      options: [c("BOLA", "⚽"), c("LIVRO", "📖")],
+    },
+    {
+      prompt: "Onde ela está?",
+      answer: c("NO JARDIM", "🌿"),
+      options: [c("NA COZINHA", "🍳"), c("NO BANHO", "🛁")],
+    },
+    {
+      prompt: "Como a menina está?",
+      answer: c("FELIZ", "😊"),
+      options: [c("TRISTE", "😢"), c("BRAVA", "😠")],
+    },
+  ]),
+  scene("cena-hora-de-dormir", "👦 🛏️ 🧸", [
+    {
+      prompt: "Quem vai dormir?",
+      answer: c("O MENINO", "👦"),
+      options: [c("A MENINA", "👧"), c("O PATO", "🦆")],
+    },
+    {
+      prompt: "Com o que ele dorme?",
+      answer: c("URSINHO", "🧸"),
+      options: [c("BOLA", "⚽"), c("COLHER", "🥄")],
+    },
+    {
+      prompt: "Onde ele está?",
+      answer: c("NA CAMA", "🛏️"),
+      options: [c("NO PARQUE", "🌳"), c("NA PRAIA", "🏖️")],
+    },
+    {
+      prompt: "Como ele está?",
+      answer: c("COM SONO", "😴"),
+      options: [c("FELIZ", "😊"), c("BRAVO", "😠")],
+    },
   ]),
 ];
 export const allContent: Record<string, ActivityContent> = {

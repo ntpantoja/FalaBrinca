@@ -23,6 +23,7 @@ import {
 import { Activity } from "../../components/activity";
 import { PuzzleActivity } from "../../components/puzzle-activity";
 import { MemoryActivity } from "../../components/memory-activity";
+import { SceneActivity } from "../../components/scene-activity";
 import { kindLabels } from "../../lib/catalog";
 import { WordPractice } from "../../components/word-practice";
 import {
@@ -102,7 +103,9 @@ export default function Library({
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("Explorador");
-  const [format, setFormat] = useState<"all" | "puzzle" | "memory">("all");
+  const [format, setFormat] = useState<"all" | "puzzle" | "memory" | "scene">(
+    "all",
+  );
   const [category, setCategory] = useState<Category>("animals");
   const [game, setGame] = useState<
     (TrailItem & { content: ActivityContent }) | null
@@ -487,69 +490,103 @@ export default function Library({
     setReward({ title: a.title, stars });
   }
   function chooseCategory(value: Category) {
+    if (busy) return;
     setCategory(value);
     setView("activities");
     setMessage("");
+    // Entrada direta (pedido do Neto): tocou na categoria, já joga a
+    // próxima atividade pendente do nível atual, sem tela intermediária.
+    // A tela da categoria (níveis/progresso) só aparece ao sair do jogo,
+    // quando a categoria já foi concluída ou quando não há atividades.
+    const trail = computeTrail(value, format);
+    const entry =
+      trail.nextActivity ?? (trail.mixed ? undefined : trail.firstActivity);
+    if (entry) void start(entry);
   }
   const NewGame =
     game?.adventure.kind === "memory" ? MemoryActivity : PuzzleActivity;
   const level = Math.floor(progress.stars / 10) + 1;
   const levelPercent = (progress.stars % 10) * 10;
-  const categoryActivities = activities.filter(
-    (a) =>
-      a.category === category &&
-      (format === "all" || activityGroup(a.kind) === format),
-  );
-  const mixed =
-    format === "all" &&
-    categoryActivities.every((a) => a.roundCount !== undefined);
-  const sorted = [...categoryActivities].sort(
-    (a, b) =>
-      difficulties.indexOf(a.difficulty) - difficulties.indexOf(b.difficulty),
-  );
-  const rounds: TrailItem[] = [];
-  const roundCount = mixed
-    ? Math.max(0, ...sorted.map((a) => a.roundCount ?? 0))
-    : 0;
-  for (let roundIndex = 0; roundIndex < roundCount; roundIndex++)
-    for (const adventure of sorted)
-      if (roundIndex < (adventure.roundCount ?? 0))
-        rounds.push({ adventure, roundIndex });
-
-  // Trilha: cada nível é uma faixa de dificuldade (1 = iniciante,
-  // 2 = intermediário, 3 = avançado), não um terço arbitrário da lista.
   const difficultyNames = ["Iniciante", "Intermediário", "Avançado"] as const;
-  const levels = difficulties.map((difficulty, index) => {
-    const items = mixed
-      ? rounds.filter(({ adventure }) => adventure.difficulty === difficulty)
-      : sorted
-          .filter((a) => a.difficulty === difficulty)
-          .map((adventure): TrailItem => ({ adventure }));
-    const pending = items.filter(
-      ({ adventure, roundIndex }) =>
-        !progress.completed[adventure.id] &&
-        (roundIndex === undefined ||
-          !progress.completedRounds[roundKey(adventure.id, roundIndex)]),
+  function computeTrail(categoryValue: Category, formatValue: typeof format) {
+    // Cenas têm modo próprio: as perguntas de uma cena ficam juntas, então
+    // elas não entram na trilha mista de rodadas do formato "all".
+    const categoryActivities = activities.filter(
+      (a) =>
+        a.category === categoryValue &&
+        (formatValue === "all"
+          ? a.kind !== "scene"
+          : activityGroup(a.kind) === formatValue),
     );
-    return {
-      items,
-      completed: items.length - pending.length,
-      pending,
-      next: pending[0],
-    };
-  });
-  const nextLevel = levels.findIndex((level) => level.next);
-  const nextActivity = levels[nextLevel]?.next;
+    const mixed =
+      formatValue === "all" &&
+      categoryActivities.every((a) => a.roundCount !== undefined);
+    const sorted = [...categoryActivities].sort(
+      (a, b) =>
+        difficulties.indexOf(a.difficulty) - difficulties.indexOf(b.difficulty),
+    );
+    const rounds: TrailItem[] = [];
+    const roundCount = mixed
+      ? Math.max(0, ...sorted.map((a) => a.roundCount ?? 0))
+      : 0;
+    for (let roundIndex = 0; roundIndex < roundCount; roundIndex++)
+      for (const adventure of sorted)
+        if (roundIndex < (adventure.roundCount ?? 0))
+          rounds.push({ adventure, roundIndex });
+
+    // Trilha: cada nível é uma faixa de dificuldade (1 = iniciante,
+    // 2 = intermediário, 3 = avançado), não um terço arbitrário da lista.
+    const levels = difficulties.map((difficulty) => {
+      const items = mixed
+        ? rounds.filter(({ adventure }) => adventure.difficulty === difficulty)
+        : sorted
+            .filter((a) => a.difficulty === difficulty)
+            .map((adventure): TrailItem => ({ adventure }));
+      const pending = items.filter(
+        ({ adventure, roundIndex }) =>
+          !progress.completed[adventure.id] &&
+          (roundIndex === undefined ||
+            !progress.completedRounds[roundKey(adventure.id, roundIndex)]),
+      );
+      return {
+        items,
+        completed: items.length - pending.length,
+        pending,
+        next: pending[0],
+      };
+    });
+    const nextLevel = levels.findIndex((level) => level.next);
+    const nextActivity = levels[nextLevel]?.next;
+    const firstActivity = levels.find((level) => level.items.length)?.items[0];
+    return { mixed, levels, nextLevel, nextActivity, firstActivity };
+  }
+  const { mixed, levels, nextLevel, nextActivity, firstActivity } =
+    computeTrail(category, format);
   const finishLabel = game?.roundIndex === undefined ? undefined : "Próxima";
-  const firstActivity = levels.find((level) => level.items.length)?.items[0];
   const featuredItem = nextActivity ?? (mixed ? undefined : firstActivity);
   const featuredActivity = featuredItem?.adventure;
   const categoryFinished = mixed && !!firstActivity && !nextActivity;
+  const hasScenes = activities.some((a) => a.kind === "scene");
   return (
     <main className={`kids-app ${game ? "kids-playing" : ""}`}>
       {game ? (
         game.adventure.kind === "puzzle" || game.adventure.kind === "memory" ? (
           <NewGame
+            key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
+            adventure={game.adventure}
+            content={game.content}
+            finishLabel={finishLabel}
+            sound={progress.sound}
+            voiceSettings={progress.practice}
+            onExit={() => navigate("activities")}
+            onAttempt={attempt}
+            onWord={practiced}
+            onWordPracticed={recordWord}
+            onComplete={() => complete()}
+            onPause={updateTiming}
+          />
+        ) : game.adventure.kind === "scene" ? (
+          <SceneActivity
             key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
             adventure={game.adventure}
             content={game.content}
@@ -747,6 +784,17 @@ export default function Library({
             >
               <span aria-hidden="true">🃏</span>Jogos de memória
             </button>
+            {hasScenes && (
+              <button
+                className="kids-action gold-action"
+                onClick={() => {
+                  setFormat("scene");
+                  navigate("categories");
+                }}
+              >
+                <span aria-hidden="true">🖼️</span>Cenas
+              </button>
+            )}
             <button
               className="kids-action outlined-action"
               onClick={() => navigate("settings")}

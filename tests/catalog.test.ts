@@ -4,11 +4,12 @@ import { catalog } from "../lib/catalog";
 import { allContent } from "../lib/activity-content";
 import { sequencePictures } from "../lib/pictures";
 import { parseProfile } from "../lib/profile";
-test("139 atividades distintas e 417 rodadas completas, por categoria e dificuldade", () => {
-  assert.equal(catalog.length, 139);
-  assert.equal(new Set(catalog.map((a) => a.id)).size, 139);
+test("145 atividades distintas e 441 rodadas completas, por categoria e dificuldade", () => {
+  assert.equal(catalog.length, 145);
+  assert.equal(new Set(catalog.map((a) => a.id)).size, 145);
   assert.equal(catalog.filter((a) => a.kind === "sentence").length, 16);
-  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 107);
+  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 113);
+  assert.equal(catalog.filter((a) => a.kind === "scene").length, 6);
   for (const category of [
     "animals",
     "objects",
@@ -40,12 +41,13 @@ test("139 atividades distintas e 417 rodadas completas, por categoria e dificuld
     );
   assert.equal(
     catalog.reduce((n, a) => n + allContent[a.id].rounds.length, 0),
-    417,
+    441,
   );
   for (const activity of catalog) {
     const content = allContent[activity.id];
     assert.ok(content, activity.id);
-    assert.equal(content.rounds.length, 3);
+    // Cenas têm 4 perguntas sobre a mesma imagem; o resto, 3 rodadas.
+    assert.equal(content.rounds.length, activity.kind === "scene" ? 4 : 3);
     for (const round of content.rounds) {
       assert.ok(round.prompt);
       if (round.words) {

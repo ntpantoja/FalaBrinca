@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ArrowRight, Pause, Play, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Adventure, ActivityContent, Choice } from "../lib/catalog";
 import { categories } from "../lib/content-validation";
@@ -24,7 +24,6 @@ export function DiscoveryFrame({
   sound,
   children,
   onExit,
-  onListen,
   complete,
   onNext,
   paused,
@@ -38,7 +37,6 @@ export function DiscoveryFrame({
   sound: boolean;
   children: ReactNode;
   onExit: () => void;
-  onListen: () => void;
   complete: boolean;
   onNext: () => void;
   paused: boolean;
@@ -67,15 +65,6 @@ export function DiscoveryFrame({
         )}
       </div>
       <div className="discovery-tools">
-        <button
-          className="word-listen"
-          disabled={!sound || paused}
-          aria-label="Ouvir a brincadeira"
-          onClick={onListen}
-        >
-          <Volume2 />
-          <span>Ouvir</span>
-        </button>
         <span aria-hidden="true">
           {complete
             ? "🌟 🎉 🌟"

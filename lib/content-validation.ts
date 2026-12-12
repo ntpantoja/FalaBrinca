@@ -68,7 +68,7 @@ export function validateActivity(input: unknown): ManagedActivity | null {
   )
     return null;
   const kind =
-    a.kind === "puzzle" || a.kind === "memory"
+    a.kind === "puzzle" || a.kind === "memory" || a.kind === "scene"
       ? a.kind
       : a.difficulty === "beginner"
         ? "figures"
@@ -142,6 +142,7 @@ export function validateActivity(input: unknown): ManagedActivity | null {
         ],
       });
     } else {
+      if (kind === "scene" && !r.scene) return null;
       if (
         !Array.isArray(r.choices) ||
         r.choices.length !== 3 ||
@@ -156,6 +157,9 @@ export function validateActivity(input: unknown): ManagedActivity | null {
         answer: r.answer.trim(),
         hint: r.hint.trim(),
         scene: r.scene,
+        ...(kind === "scene" && r.anyAnswer === true
+          ? { anyAnswer: true }
+          : {}),
         choices: r.choices.map((c) => ({
           name: c.name.trim(),
           emoji: c.emoji,
