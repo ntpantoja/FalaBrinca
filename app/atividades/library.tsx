@@ -25,6 +25,7 @@ import { PuzzleActivity } from "../../components/puzzle-activity";
 import { MemoryActivity } from "../../components/memory-activity";
 import { SceneActivity } from "../../components/scene-activity";
 import { kindLabels } from "../../lib/catalog";
+import { categoryImages, formatImages } from "../../lib/generated-images";
 import { WordPractice } from "../../components/word-practice";
 import {
   KidsHeader,
@@ -103,9 +104,11 @@ export default function Library({
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("Explorador");
-  const [format, setFormat] = useState<"all" | "puzzle" | "memory" | "scene">(
-    "all",
-  );
+  // Atividades separadas por tipo (pedido do Neto): palavras e frases,
+  // quebra-cabeças, memória e cenas não se misturam mais na mesma trilha.
+  const [format, setFormat] = useState<
+    "learning" | "puzzle" | "memory" | "scene"
+  >("learning");
   const [category, setCategory] = useState<Category>("animals");
   const [game, setGame] = useState<
     (TrailItem & { content: ActivityContent }) | null
@@ -119,6 +122,9 @@ export default function Library({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const timing = useRef<Timing | null>(null);
+  // Token do carregamento em curso: sair/navegar invalida o start()
+  // pendente, para o jogo não abrir depois que a criança já voltou.
+  const startToken = useRef(0);
   const gained = useRef(0);
   const progressRef = useRef(progress);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -291,6 +297,8 @@ export default function Library({
     }));
   }
   function navigate(next: typeof view) {
+    startToken.current++;
+    setBusy(false);
     finishSession();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setGame(null);
@@ -301,6 +309,7 @@ export default function Library({
   }
   async function start({ adventure, roundIndex }: TrailItem) {
     if (progress.sound) unlockActivityAudio();
+    const token = ++startToken.current;
     setBusy(true);
     setMessage("");
     try {
@@ -308,6 +317,8 @@ export default function Library({
         `/api/activities/${adventure.id}`,
       );
       const data = await response.json();
+      // A criança voltou/saiu enquanto carregava: não abre o jogo.
+      if (token !== startToken.current) return;
       if (response.status === 428) {
         window.location.replace("/dispositivos");
         return;
@@ -348,6 +359,7 @@ export default function Library({
       setReward(null);
       setContinuation(null);
     } catch (e) {
+      if (token !== startToken.current) return;
       if (e instanceof SessionExpiredError) {
         window.location.replace("/conta?modo=login");
         return;
@@ -360,7 +372,7 @@ export default function Library({
         e instanceof Error ? e.message : "Não foi possível abrir a atividade.",
       );
     } finally {
-      setBusy(false);
+      if (token === startToken.current) setBusy(false);
     }
   }
   function attempt(word: string, correct: boolean) {
@@ -509,17 +521,14 @@ export default function Library({
   const levelPercent = (progress.stars % 10) * 10;
   const difficultyNames = ["Iniciante", "Intermediário", "Avançado"] as const;
   function computeTrail(categoryValue: Category, formatValue: typeof format) {
-    // Cenas têm modo próprio: as perguntas de uma cena ficam juntas, então
-    // elas não entram na trilha mista de rodadas do formato "all".
+    // Cada tipo tem sua trilha: palavras e frases intercalam rodadas
+    // entre si; quebra-cabeças, memória e cenas ficam nos seus modos.
     const categoryActivities = activities.filter(
       (a) =>
-        a.category === categoryValue &&
-        (formatValue === "all"
-          ? a.kind !== "scene"
-          : activityGroup(a.kind) === formatValue),
+        a.category === categoryValue && activityGroup(a.kind) === formatValue,
     );
     const mixed =
-      formatValue === "all" &&
+      formatValue === "learning" &&
       categoryActivities.every((a) => a.roundCount !== undefined);
     const sorted = [...categoryActivities].sort(
       (a, b) =>
@@ -578,7 +587,7 @@ export default function Library({
             finishLabel={finishLabel}
             sound={progress.sound}
             voiceSettings={progress.practice}
-            onExit={() => navigate("activities")}
+            onExit={() => navigate("categories")}
             onAttempt={attempt}
             onWord={practiced}
             onWordPracticed={recordWord}
@@ -593,7 +602,7 @@ export default function Library({
             finishLabel={finishLabel}
             sound={progress.sound}
             voiceSettings={progress.practice}
-            onExit={() => navigate("activities")}
+            onExit={() => navigate("categories")}
             onAttempt={attempt}
             onWord={practiced}
             onWordPracticed={recordWord}
@@ -608,7 +617,7 @@ export default function Library({
             finishLabel={finishLabel}
             settings={progress.practice}
             sound={progress.sound}
-            onExit={() => navigate("activities")}
+            onExit={() => navigate("categories")}
             onAttempt={attempt}
             onWord={practiced}
             onWordPracticed={recordWord}
@@ -624,7 +633,7 @@ export default function Library({
               finishLabel={finishLabel}
               sound={progress.sound}
               voiceSettings={progress.practice}
-              onExit={() => navigate("activities")}
+              onExit={() => navigate("categories")}
               onAttempt={attempt}
               onWord={practiced}
               onWordPracticed={recordWord}
@@ -644,6 +653,12 @@ export default function Library({
               Tentar novamente
             </button>
           )}
+          <button
+            className="kids-action outlined-action"
+            onClick={() => navigate("categories")}
+          >
+            Voltar às categorias
+          </button>
         </div>
       ) : reward ? (
         <section className="kids-completion">
@@ -739,17 +754,60 @@ export default function Library({
             Seu progresso fica salvo na sua conta e acompanha você em todos os
             aparelhos.
           </p>
-          <div className="home-actions">
+          <h2 className="home-types-title">Escolha como brincar</h2>
+          <div className="home-types">
             <button
-              className="kids-action purple-action start-practice"
+              className="kids-type-card type-learning"
+              aria-label="Palavras e frases"
               onClick={() => {
-                setFormat("all");
+                setFormat("learning");
                 navigate("categories");
               }}
             >
-              <Play size={25} />
-              Começar Atividade
+              <img src={formatImages.learning} alt="" draggable={false} />
+              <strong>Palavras e frases</strong>
+              <small>Ouvir, repetir e montar frases</small>
             </button>
+            <button
+              className="kids-type-card type-puzzle"
+              aria-label="Quebra-cabeças"
+              onClick={() => {
+                setFormat("puzzle");
+                navigate("categories");
+              }}
+            >
+              <img src={formatImages.puzzle} alt="" draggable={false} />
+              <strong>Quebra-cabeças</strong>
+              <small>Montar as figuras peça por peça</small>
+            </button>
+            <button
+              className="kids-type-card type-memory"
+              aria-label="Jogos de memória"
+              onClick={() => {
+                setFormat("memory");
+                navigate("categories");
+              }}
+            >
+              <img src={formatImages.memory} alt="" draggable={false} />
+              <strong>Jogos de memória</strong>
+              <small>Encontrar os pares iguais</small>
+            </button>
+            {hasScenes && (
+              <button
+                className="kids-type-card type-scene"
+                aria-label="Cenas"
+                onClick={() => {
+                  setFormat("scene");
+                  navigate("categories");
+                }}
+              >
+                <img src={formatImages.scene} alt="" draggable={false} />
+                <strong>Cenas</strong>
+                <small>Olhar a cena e responder</small>
+              </button>
+            )}
+          </div>
+          <div className="home-actions">
             <div className="home-action-row">
               <button
                 className="kids-action teal-action"
@@ -766,35 +824,6 @@ export default function Library({
                 Pais
               </button>
             </div>
-            <button
-              className="kids-action gold-action"
-              onClick={() => {
-                setFormat("puzzle");
-                navigate("categories");
-              }}
-            >
-              <span aria-hidden="true">🧩</span>Quebra-cabeças
-            </button>
-            <button
-              className="kids-action teal-action"
-              onClick={() => {
-                setFormat("memory");
-                navigate("categories");
-              }}
-            >
-              <span aria-hidden="true">🃏</span>Jogos de memória
-            </button>
-            {hasScenes && (
-              <button
-                className="kids-action gold-action"
-                onClick={() => {
-                  setFormat("scene");
-                  navigate("categories");
-                }}
-              >
-                <span aria-hidden="true">🖼️</span>Cenas
-              </button>
-            )}
             <button
               className="kids-action outlined-action"
               onClick={() => navigate("settings")}
@@ -816,31 +845,48 @@ export default function Library({
       ) : view === "categories" ? (
         <>
           <KidsHeader
-            title="Categorias 📚"
+            title={activityGroups[format]}
             subtitle="Escolha uma categoria"
             onBack={() => navigate("home")}
           />
           <div className="kids-categories">
-            {order.map((c) => (
-              <button
-                key={c}
-                className={`kids-category category-${c}`}
-                onClick={() => chooseCategory(c)}
-              >
-                <span aria-hidden="true">{icons[c]}</span>
-                <strong>{categories[c]}</strong>
-              </button>
-            ))}
+            {order
+              .filter((c) =>
+                activities.some(
+                  (a) => a.category === c && activityGroup(a.kind) === format,
+                ),
+              )
+              .map((c) => (
+                <button
+                  key={c}
+                  className={`kids-category category-${c}`}
+                  onClick={() => chooseCategory(c)}
+                >
+                  <img
+                    className="kids-category-image"
+                    src={categoryImages[c]}
+                    alt=""
+                    draggable={false}
+                  />
+                  <strong>{categories[c]}</strong>
+                </button>
+              ))}
           </div>
+          {busy && (
+            <p className="kids-feedback" role="status">
+              Carregando a atividade…
+            </p>
+          )}
+          <p className="kids-feedback" role="status">
+            {message}
+          </p>
         </>
       ) : view === "activities" ? (
         <>
           <KidsHeader
             title={`${icons[category]} ${categories[category]}`}
-            subtitle={format === "all" ? undefined : activityGroups[format]}
-            onBack={() => {
-              if (!busy) navigate("categories");
-            }}
+            subtitle={activityGroups[format]}
+            onBack={() => navigate("categories")}
           />
           {firstActivity && (
             <>
@@ -917,9 +963,12 @@ export default function Library({
                 disabled={busy}
                 onClick={() => void start(featuredItem)}
               >
-                <span aria-hidden="true">
-                  {mixed ? icons[category] : featuredActivity.emoji}
-                </span>
+                <img
+                  className="kids-activity-image"
+                  src={categoryImages[category]}
+                  alt=""
+                  draggable={false}
+                />
                 <div>
                   <h2>{mixed ? "Vamos jogar!" : featuredActivity.title}</h2>
                   <small>{kindLabels[featuredActivity.kind]}</small>
@@ -991,6 +1040,11 @@ export default function Library({
                 Escolher outra categoria
               </button>
             </div>
+          )}
+          {busy && (
+            <p className="kids-feedback" role="status">
+              Carregando a atividade…
+            </p>
           )}
           <p className="kids-feedback" role="status">
             {message}

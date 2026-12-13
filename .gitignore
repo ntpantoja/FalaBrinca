@@ -7,5 +7,6 @@ out/
 test-results/
 playwright-report/
 
-# Staging local dos áudios gerados (hospedados no Supabase Storage)
+# Staging local dos áudios e imagens gerados (hospedados no Supabase Storage)
 public/audio/
+public/images/

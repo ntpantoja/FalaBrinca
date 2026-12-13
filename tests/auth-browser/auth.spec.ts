@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { catalog, type ActivityContent } from "../../lib/catalog";
 import { categories } from "../../lib/content-validation";
 import { sequencePictures } from "../../lib/pictures";
+import { withGeneratedImages } from "../../lib/generated-images";
 const user = {
   id: "11111111-1111-4111-8111-111111111111",
   aud: "authenticated",
@@ -228,6 +229,9 @@ const content: Record<string, ActivityContent> = JSON.parse(
     { encoding: "utf8" },
   ),
 );
+// Igual ao servidor: ilustrações geradas aplicadas ao conteúdo servido.
+for (const [id, activityContent] of Object.entries(content))
+  content[id] = withGeneratedImages(activityContent);
 for (const activity of catalog)
   test(`atividade visual completa: ${activity.title}`, async ({ page }) => {
     await authMock(page);
@@ -246,10 +250,17 @@ for (const activity of catalog)
       r.fulfill({ json: { activities: [activity], role: "subscriber" } }),
     );
     await page.goto("/atividades");
-    // Cenas têm modo próprio na tela inicial; o resto entra pela trilha.
+    // Cada tipo tem seu cartão na tela inicial.
     await page
       .getByRole("button", {
-        name: activity.kind === "scene" ? "Cenas" : "Começar Atividade",
+        name:
+          activity.kind === "scene"
+            ? "Cenas"
+            : activity.kind === "puzzle"
+              ? "Quebra-cabeças"
+              : activity.kind === "memory"
+                ? "Jogos de memória"
+                : "Palavras e frases",
         exact: true,
       })
       .click();
@@ -583,7 +594,7 @@ test("pagamento confirmado mostra o acesso e o retorno ao aplicativo — checkou
     .click();
   await page.waitForURL("**/atividades");
   await expect(
-    page.getByRole("button", { name: "Começar Atividade", exact: true }),
+    page.getByRole("button", { name: "Palavras e frases", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Olá, Bia!" })).toBeVisible();
 });
@@ -607,7 +618,7 @@ test("painel de referência, metas, progresso, gráfico, exportação e configur
   ).toBeDisabled();
   await page.getByRole("button", { name: "Voltar", exact: true }).click();
   await page
-    .getByRole("button", { name: "Começar Atividade", exact: true })
+    .getByRole("button", { name: "Palavras e frases", exact: true })
     .click();
   await expect(page.locator(".kids-category")).toHaveCount(8);
   await page.screenshot({
@@ -735,7 +746,7 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
   );
   await page.goto("/atividades");
   await page
-    .getByRole("button", { name: "Começar Atividade", exact: true })
+    .getByRole("button", { name: "Palavras e frases", exact: true })
     .click();
   await page.getByRole("button", { name: "Objetos", exact: true }).click();
   const model = page.getByRole("img", {
@@ -808,7 +819,7 @@ test("imagem indisponível mostra desenho alternativo e não quebra a atividade"
   await page.route("https://media.example.test/**", (route) => route.abort());
   await page.goto("/atividades");
   await page
-    .getByRole("button", { name: "Começar Atividade", exact: true })
+    .getByRole("button", { name: "Palavras e frases", exact: true })
     .click();
   await page.getByRole("button", { name: "Alimentos", exact: true }).click();
   await expect(page.locator(".word-hero-card")).toContainText("🍎");
@@ -981,7 +992,7 @@ test("atividade inicia gravação automaticamente e narra a próxima figura sem 
   );
   await page.goto("/atividades");
   await page
-    .getByRole("button", { name: "Começar Atividade", exact: true })
+    .getByRole("button", { name: "Palavras e frases", exact: true })
     .click();
   await page.getByRole("button", { name: "Alimentos", exact: true }).click();
   await expect
@@ -1170,7 +1181,7 @@ for (const entry of ["/", "/conta?modo=login"])
       .click();
     await page.waitForURL("**/atividades");
     await expect(
-      page.getByRole("button", { name: "Começar Atividade", exact: true }),
+      page.getByRole("button", { name: "Palavras e frases", exact: true }),
     ).toBeVisible();
     await page.getByRole("link", { name: /Painel master · dashboard/ }).click();
     await page.waitForURL("**/admin");
@@ -1206,7 +1217,7 @@ test("sessão renova após rejeição de token e abre atividades sem pedir outro
   });
   await page.goto("/atividades");
   await expect(
-    page.getByRole("button", { name: "Começar Atividade", exact: true }),
+    page.getByRole("button", { name: "Palavras e frases", exact: true }),
   ).toBeVisible();
   expect(attempts).toBe(2);
   expect(refreshes).toBe(1);
@@ -1258,7 +1269,7 @@ test("retorno com token vencido renova a sessão persistida sem novo login", asy
   );
   await page.goto("/atividades");
   await expect(
-    page.getByRole("button", { name: "Começar Atividade", exact: true }),
+    page.getByRole("button", { name: "Palavras e frases", exact: true }),
   ).toBeVisible();
   expect(refreshed).toBeGreaterThan(0);
   await expect(page).toHaveURL(/\/atividades$/);
@@ -1291,7 +1302,7 @@ test("queda temporária mantém a sessão e permite tentar novamente sem entrar 
     .getByRole("button", { name: "Tentar novamente", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Começar Atividade", exact: true }),
+    page.getByRole("button", { name: "Palavras e frases", exact: true }),
   ).toBeVisible();
 });
 
@@ -1534,7 +1545,7 @@ test("trilha da categoria encadeia jogos e desbloqueia o nível seguinte", async
     r.fulfill({ json: { activities: games, role: "subscriber" } }),
   );
   async function openCategory() {
-    await page.getByRole("button", { name: "Começar Atividade" }).click();
+    await page.getByRole("button", { name: "Palavras e frases" }).click();
     await page.getByRole("button", { name: "Animais", exact: true }).click();
   }
   async function finishFigures(id: string) {
@@ -1585,7 +1596,7 @@ test("mistura as rodadas da categoria entre os cadeados até o final", async ({
   );
 
   await page.goto("/atividades");
-  await page.getByRole("button", { name: "Começar Atividade" }).click();
+  await page.getByRole("button", { name: "Palavras e frases" }).click();
   await page.getByRole("button", { name: "Animais", exact: true }).click();
   // Entrada direta na primeira rodada da trilha.
   await expect(page.locator(".word-hero-card")).toBeVisible();
@@ -1654,7 +1665,7 @@ test("meta de tempo registra prática mas exclui pausa", async ({ page }) => {
   await page.getByRole("button", { name: "Salvar metas" }).click();
   await page.getByRole("button", { name: "Voltar", exact: true }).click();
   await page
-    .getByRole("button", { name: "Começar Atividade", exact: true })
+    .getByRole("button", { name: "Palavras e frases", exact: true })
     .click();
   await page.getByRole("button", { name: "Alimentos", exact: true }).click();
   await expect(page.locator(".word-hero-card")).toBeVisible();
@@ -1677,7 +1688,6 @@ test("meta de tempo registra prática mas exclui pausa", async ({ page }) => {
   await page
     .getByRole("button", { name: "Voltar às categorias", exact: true })
     .click();
-  await page.getByRole("button", { name: "Voltar", exact: true }).click();
   await page.getByRole("button", { name: "Voltar", exact: true }).click();
   await page.getByRole("button", { name: "Pais", exact: true }).click();
   await expect(
@@ -1706,4 +1716,55 @@ test("master filtra modalidade e categoria e cria formato correspondente", async
     page.getByLabel("Formato da atividade", { exact: true }),
   ).toHaveValue("puzzle");
   await expect(page.locator(".choice-editor")).toHaveCount(1);
+});
+
+test("voltar durante o carregamento não abre a atividade depois", async ({
+  page,
+}) => {
+  await paidApp(page);
+  // Atividade demora 3s para chegar (conexão lenta no celular).
+  await page.route("**/api/activities/*", async (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").pop()!;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({ json: content[id] });
+  });
+  await page.goto("/atividades");
+  await page
+    .getByRole("button", { name: "Palavras e frases", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Animais", exact: true }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Carregando a atividade" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Voltar", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Animais", exact: true }),
+  ).toBeVisible();
+  // Mesmo depois que a resposta chega, o jogo não abre sozinho.
+  await page.waitForTimeout(3500);
+  await expect(page.locator(".word-hero-card")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Animais", exact: true }),
+  ).toBeVisible();
+});
+
+test("sair no meio da atividade volta às categorias do tipo", async ({
+  page,
+}) => {
+  await paidApp(page);
+  await page.goto("/atividades");
+  await page
+    .getByRole("button", { name: "Quebra-cabeças", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Animais", exact: true }).click();
+  await expect(page.locator(".puzzle-board")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Sair da atividade", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Animais", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Quebra-cabeças" }),
+  ).toBeVisible();
 });

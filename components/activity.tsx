@@ -135,7 +135,7 @@ export function Activity({
       <div className="game-top">
         <button
           className="round-tool"
-          aria-label="Voltar à trilha"
+          aria-label="Sair da atividade"
           onClick={onExit}
         >
           ←

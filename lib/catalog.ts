@@ -351,6 +351,8 @@ export type Round = {
   choices: Choice[];
   answer: string;
   scene?: string;
+  /** Ilustração completa da cena (modo Cenas), injetada ao servir. */
+  scene_image_url?: string;
   /** Pergunta de preferência: qualquer opção é aceita, sem erro. */
   anyAnswer?: boolean;
   sequence?: Choice[];
