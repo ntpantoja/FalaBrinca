@@ -108,7 +108,7 @@ export function WordPractice({
       <div className="kids-screen-header">
         <button
           className="kids-back"
-          aria-label="Voltar às atividades"
+          aria-label="Sair da atividade"
           onClick={onExit}
         >
           <ArrowLeft size={22} />

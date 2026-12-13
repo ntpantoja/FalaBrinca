@@ -60,6 +60,7 @@ export function SceneActivity({
   const [feedback, setFeedback] = useState("");
   const [myTurn, setMyTurn] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [sceneFailed, setSceneFailed] = useState(false);
   const advancing = useRef(false);
   const lastCorrect = useRef<Choice | null>(null);
   const round = content.rounds[step];
@@ -122,7 +123,7 @@ export function SceneActivity({
       <div className="kids-screen-header">
         <button
           className="kids-back"
-          aria-label="Voltar às atividades"
+          aria-label="Sair da atividade"
           onClick={onExit}
         >
           <ArrowLeft size={22} />
@@ -141,7 +142,17 @@ export function SceneActivity({
         role="img"
         aria-label={`Cena: ${adventure.title}`}
       >
-        <span aria-hidden="true">{round.scene}</span>
+        {round.scene_image_url && !sceneFailed ? (
+          <img
+            className="scene-image"
+            src={round.scene_image_url}
+            alt=""
+            draggable={false}
+            onError={() => setSceneFailed(true)}
+          />
+        ) : (
+          <span aria-hidden="true">{round.scene}</span>
+        )}
         {stage === "success" && (
           <span className="word-success-check">
             <Check />

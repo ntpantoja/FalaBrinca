@@ -48,7 +48,7 @@ function choice(v: unknown): v is Choice {
     drawing(c.emoji) &&
     (safeMediaUrl(c.image_url) ||
       (typeof c.image_url === "string" &&
-        /^\/puzzles\/[a-z0-9-]+\.svg$/.test(c.image_url))) &&
+        /^\/(?:puzzles\/[a-z0-9-]+\.svg|images\/palavras\/[a-z0-9-]+\.webp)$/.test(c.image_url))) &&
     safeMediaUrl(c.audio_url)
   );
 }

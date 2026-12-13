@@ -1,6 +1,6 @@
 import type { ActivityKind } from "./catalog";
 export const activityGroups = {
-  learning: "Figuras e linguagem",
+  learning: "Palavras e frases",
   puzzle: "Quebra-cabeças",
   memory: "Jogos de memória",
   scene: "Cenas",
