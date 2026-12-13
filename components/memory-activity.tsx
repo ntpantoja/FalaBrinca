@@ -23,11 +23,12 @@ export function MemoryActivity(props: DiscoveryProps) {
   const [lastWord, setLastWord] = useState("");
   const advancing = useRef(false);
   const items = props.content.rounds[step].choices;
-  const { speakInstruction, speakWord, audioError, stop } = useActivityAudio(
-    props.sound,
-    props.voiceSettings.volume,
-    props.voiceSettings.rate,
-  );
+  const { speakInstruction, speakWord, audioError, speaking, stop } =
+    useActivityAudio(
+      props.sound,
+      props.voiceSettings.volume,
+      props.voiceSettings.rate,
+    );
   const complete = matched.length === 3;
   // Written support: always show the pair names when labels are on, when
   // sound is off, or after an audio error.
@@ -110,6 +111,7 @@ export function MemoryActivity(props: DiscoveryProps) {
       sound={props.sound}
       onExit={props.onExit}
       complete={complete}
+      nextDisabled={speaking}
       onNext={next}
       finishLabel={props.finishLabel}
       paused={paused}

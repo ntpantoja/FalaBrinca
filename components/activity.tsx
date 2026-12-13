@@ -50,11 +50,12 @@ export function Activity({
   const choices = sentence
     ? [...sequence.slice(1), sequence[0]]
     : round.choices;
-  const { speakInstruction, speakWord, speakSequence, stop } = useActivityAudio(
-    sound,
-    voiceSettings?.volume ?? 1,
-    voiceSettings?.rate ?? 0.8,
-  );
+  const { speakInstruction, speakWord, speakSequence, speaking, stop } =
+    useActivityAudio(
+      sound,
+      voiceSettings?.volume ?? 1,
+      voiceSettings?.rate ?? 0.8,
+    );
   const targetAudio = round.choices.find(
     (c) => c.name === round.answer,
   )?.audio_url;
@@ -208,6 +209,7 @@ export function Activity({
           <button
             className="primary picture-next"
             aria-label="Ir para a seleção da figura"
+            disabled={speaking}
             onClick={() => {
               setSelecting(true);
               speakWord(targetAudio, round.answer, audioPhrases.findSameFigure);
@@ -279,6 +281,7 @@ export function Activity({
         {correct && (
           <button
             className="primary picture-next"
+            disabled={speaking}
             aria-label={
               step === count - 1
                 ? (finishLabel ?? "Ganhar minhas estrelas")
