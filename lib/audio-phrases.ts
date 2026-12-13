@@ -29,7 +29,20 @@ export const audioPhrases = {
   storyRestart: "Vamos contar de novo.",
   repeatWithMe: "Repita comigo. Depois, toque na mão para escolher a figura.",
   findSameFigure: "Agora encontre a figura igual.",
+  sequenceWrong: "Vamos olhar de novo? Qual figura vem agora?",
+  sequenceReplay: "Agora vamos ouvir a história inteira.",
+  sequenceYourTurn: "Agora é sua vez de contar a história.",
 } as const;
+
+/**
+ * Sequências: marcadores de ordem falados antes da frase de cada etapa
+ * ("Primeiro... Depois... Por último..."), o alvo de linguagem do jogo.
+ */
+export function sequenceMarker(index: number, total: number): string {
+  if (index === 0) return "Primeiro.";
+  if (index === total - 1) return "Por último.";
+  return "Depois.";
+}
 
 /** Botão de microfone nas cenas, com a resposta escolhida. */
 export function yourTurnSaying(name: string): string {

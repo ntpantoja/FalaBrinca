@@ -68,7 +68,10 @@ export function validateActivity(input: unknown): ManagedActivity | null {
   )
     return null;
   const kind =
-    a.kind === "puzzle" || a.kind === "memory" || a.kind === "scene"
+    a.kind === "puzzle" ||
+    a.kind === "memory" ||
+    a.kind === "scene" ||
+    a.kind === "sequence"
       ? a.kind
       : a.difficulty === "beginner"
         ? "figures"
@@ -118,6 +121,38 @@ export function validateActivity(input: unknown): ManagedActivity | null {
           image_url: c.image_url || undefined,
           audio_url: c.audio_url || undefined,
         })),
+      });
+    } else if (kind === "sequence") {
+      // Historinha em ordem: 3-4 etapas ilustradas, cada uma com a frase
+      // narrada correspondente (primeiro → depois → por último).
+      const sequence = r.sequence;
+      const stepPhrases = r.stepPhrases;
+      if (
+        !Array.isArray(sequence) ||
+        sequence.length < 3 ||
+        sequence.length > 4 ||
+        !sequence.every(choice) ||
+        new Set(sequence.map((c) => c.name.trim())).size !== sequence.length ||
+        new Set(sequence.map((c) => c.image_url || c.emoji)).size !==
+          sequence.length ||
+        !Array.isArray(stepPhrases) ||
+        stepPhrases.length !== sequence.length ||
+        !stepPhrases.every((p) => text(p, 2, 160))
+      )
+        return null;
+      rounds.push({
+        prompt: r.prompt.trim(),
+        answer: r.answer.trim(),
+        hint: r.hint.trim(),
+        scene: r.scene,
+        choices: [],
+        sequence: sequence.map((c) => ({
+          name: c.name.trim(),
+          emoji: c.emoji,
+          image_url: c.image_url || undefined,
+          audio_url: c.audio_url || undefined,
+        })),
+        stepPhrases: stepPhrases.map((p) => p.trim()),
       });
     } else if (kind === "puzzle") {
       if (

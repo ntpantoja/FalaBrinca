@@ -74,14 +74,29 @@ async function sliceGrid(file, cols, rows, names, outDir, size) {
 }
 
 // Palavras por frequência, como nas grades geradas.
+// Palavras ilustradas fora das grades 01-20 (grade de extras) e etapas
+// das sequências (imagens próprias em sequencias/): ficam fora da
+// contagem das grades e têm as entradas do manifesto preservadas.
+const EXTRA_WORDS = new Set([
+  "BOLO",
+  "FESTA",
+  "BALDE",
+  "MÉDICA",
+  "CONSULTÓRIO",
+  "FEIRA",
+  "ESCORREGADOR",
+  "MAMÃE",
+]);
 const counts = new Map();
 for (const content of Object.values(allContent))
   for (const round of content.rounds) {
+    if (round.stepPhrases) continue;
     const choices = [...round.choices];
     if (round.words) choices.push(...sequencePictures(round.words));
     if (round.sequence) choices.push(...round.sequence);
     for (const choice of choices) {
       const key = normalize(choice.name);
+      if (EXTRA_WORDS.has(key)) continue;
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   }
@@ -118,6 +133,8 @@ const manifest = {};
 for (const name of grade01)
   if (name) manifest[name] = `${PUBLIC_BASE}/palavras/${slug(name)}.webp`;
 for (const name of rest) manifest[name] = `${PUBLIC_BASE}/palavras/${slug(name)}.webp`;
+for (const name of EXTRA_WORDS)
+  manifest[name] = `${PUBLIC_BASE}/palavras/${slug(name)}.webp`;
 
 await sliceGrid(
   await newestPng(
@@ -184,6 +201,12 @@ const scenes = [
   "cena-passeio-de-carro",
   "cena-regando-a-flor",
   "cena-hora-de-dormir",
+  "cena-aniversario",
+  "cena-na-praia",
+  "cena-dia-de-chuva",
+  "cena-no-medico",
+  "cena-na-feira",
+  "cena-no-parquinho",
 ];
 for (const scene of scenes) {
   const file = await newestPng(
@@ -204,7 +227,7 @@ await writeFile(
   JSON.stringify(sorted, null, 2) + "\n",
 );
 console.log(
-  `OK: ${Object.keys(sorted).length} palavras, 8 categorias, 4 formatos, 6 cenas.`,
+  `OK: ${Object.keys(sorted).length} palavras, 8 categorias, 4 formatos, 12 cenas.`,
 );
 console.log(
   "Upload pendente: suba public/images/** para activity-media/generated/ " +

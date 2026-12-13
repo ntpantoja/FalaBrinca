@@ -234,6 +234,8 @@ for (const [id, activityContent] of Object.entries(content))
   content[id] = withGeneratedImages(activityContent);
 for (const activity of catalog)
   test(`atividade visual completa: ${activity.title}`, async ({ page }) => {
+    // A sequência narra a história inteira no fim: leva mais tempo.
+    if (activity.kind === "sequence") test.setTimeout(60000);
     await authMock(page);
     await page.addInitScript(
       (value) =>
@@ -256,6 +258,8 @@ for (const activity of catalog)
         name:
           activity.kind === "scene"
             ? "Cenas"
+            : activity.kind === "sequence"
+              ? "Sequências"
             : activity.kind === "puzzle"
               ? "Quebra-cabeças"
               : activity.kind === "memory"
@@ -278,7 +282,9 @@ for (const activity of catalog)
               ? ".memory-grid"
               : activity.kind === "scene"
                 ? ".scene-card"
-                : ".picture-prompt",
+                : activity.kind === "sequence"
+                  ? ".sequence-slots"
+                  : ".picture-prompt",
       )
       .waitFor();
     for (const [index, round] of content[activity.id].rounds.entries()) {
@@ -307,6 +313,10 @@ for (const activity of catalog)
           await cards.nth(0).click();
           await cards.nth(1).click();
         }
+      } else if (activity.kind === "sequence") {
+        // Toca nas etapas na ordem da história.
+        for (const step of round.sequence!)
+          await page.getByRole("button", { name: step.name, exact: true }).click();
       } else {
         const answers = round.words
           ? sequencePictures(round.words).map(
@@ -321,7 +331,7 @@ for (const activity of catalog)
           name:
             activity.kind === "figures"
               ? "Pratiquei esta palavra!"
-              : activity.kind === "scene"
+              : activity.kind === "scene" || activity.kind === "sequence"
                 ? index === content[activity.id].rounds.length - 1
                   ? "Ganhar minha estrela"
                   : "Próxima pergunta"
@@ -333,7 +343,7 @@ for (const activity of catalog)
     }
     await expect(page.locator(".reward-stars")).toContainText(
       // Regra única (PR-3): 1 estrela por rodada; na cena, 1 pela cena toda.
-      activity.kind === "scene" ? "+1" : "+3",
+      activity.kind === "scene" || activity.kind === "sequence" ? "+1" : "+3",
     );
     await expect
       .poll(() =>

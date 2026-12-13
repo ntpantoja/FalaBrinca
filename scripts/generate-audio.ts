@@ -45,6 +45,7 @@ import {
   audioPhrases,
   confirmationPhrase,
   sentencePhrase,
+  sequenceMarker,
   yourTurnSaying,
 } from "../lib/audio-phrases";
 import { phraseAudioKey, wordAudioKey } from "../lib/generated-audio";
@@ -83,7 +84,18 @@ function collectEntries(): Entry[] {
   for (const [id, content] of Object.entries(allContent)) {
     const kind = kindById.get(id);
     for (const round of content.rounds) {
-      if (kind === "association" || kind === "scene") phrases.add(round.prompt);
+      if (
+        kind === "association" ||
+        kind === "scene" ||
+        kind === "sequence"
+      )
+        phrases.add(round.prompt);
+      if (kind === "sequence" && round.stepPhrases) {
+        round.stepPhrases.forEach((phrase, i) => {
+          phrases.add(phrase);
+          phrases.add(sequenceMarker(i, round.stepPhrases!.length));
+        });
+      }
       if (kind === "sentence") phrases.add(sentencePhrase(round.answer));
       if (kind === "scene")
         for (const choice of round.choices) {

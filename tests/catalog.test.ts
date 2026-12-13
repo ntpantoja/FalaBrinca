@@ -4,12 +4,13 @@ import { catalog } from "../lib/catalog";
 import { allContent } from "../lib/activity-content";
 import { sequencePictures } from "../lib/pictures";
 import { parseProfile } from "../lib/profile";
-test("145 atividades distintas e 441 rodadas completas, por categoria e dificuldade", () => {
-  assert.equal(catalog.length, 145);
-  assert.equal(new Set(catalog.map((a) => a.id)).size, 145);
+test("157 atividades distintas e 471 rodadas completas, por categoria e dificuldade", () => {
+  assert.equal(catalog.length, 157);
+  assert.equal(new Set(catalog.map((a) => a.id)).size, 157);
   assert.equal(catalog.filter((a) => a.kind === "sentence").length, 16);
-  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 113);
-  assert.equal(catalog.filter((a) => a.kind === "scene").length, 6);
+  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 125);
+  assert.equal(catalog.filter((a) => a.kind === "scene").length, 12);
+  assert.equal(catalog.filter((a) => a.kind === "sequence").length, 6);
   for (const category of [
     "animals",
     "objects",
@@ -41,13 +42,16 @@ test("145 atividades distintas e 441 rodadas completas, por categoria e dificuld
     );
   assert.equal(
     catalog.reduce((n, a) => n + allContent[a.id].rounds.length, 0),
-    441,
+    471,
   );
   for (const activity of catalog) {
     const content = allContent[activity.id];
     assert.ok(content, activity.id);
-    // Cenas têm 4 perguntas sobre a mesma imagem; o resto, 3 rodadas.
-    assert.equal(content.rounds.length, activity.kind === "scene" ? 4 : 3);
+    // Cenas têm 4 perguntas; sequências, 1 historinha; o resto, 3 rodadas.
+    assert.equal(
+      content.rounds.length,
+      activity.kind === "scene" ? 4 : activity.kind === "sequence" ? 1 : 3,
+    );
     for (const round of content.rounds) {
       assert.ok(round.prompt);
       if (round.words) {
@@ -64,6 +68,18 @@ test("145 atividades distintas e 441 rodadas completas, por categoria e dificuld
           ),
           false,
         );
+      } else if (activity.kind === "sequence") {
+        assert.equal(round.sequence?.length, 4);
+        assert.equal(round.stepPhrases?.length, 4);
+        assert.equal(
+          new Set(round.sequence!.map((c) => c.name)).size,
+          4,
+          `Etapas repetidas: ${activity.id}`,
+        );
+        for (const [i, step] of round.sequence!.entries()) {
+          assert.ok(step.image_url?.endsWith(`/${activity.id}-${i + 1}.webp`));
+          assert.ok(round.stepPhrases![i].length >= 8);
+        }
       } else if (activity.kind === "puzzle") {
         assert.equal(round.choices.length, 1);
         assert.equal(round.choices[0].name, round.answer);

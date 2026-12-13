@@ -34,6 +34,12 @@ export const sceneImages: Record<string, string> = {
   "cena-passeio-de-carro": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-passeio-de-carro.webp",
   "cena-regando-a-flor": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-regando-a-flor.webp",
   "cena-hora-de-dormir": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-hora-de-dormir.webp",
+  "cena-aniversario": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-aniversario.webp",
+  "cena-na-praia": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-na-praia.webp",
+  "cena-dia-de-chuva": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-dia-de-chuva.webp",
+  "cena-no-medico": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-no-medico.webp",
+  "cena-na-feira": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-na-feira.webp",
+  "cena-no-parquinho": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-no-parquinho.webp",
 };
 
 /** Ilustração de cada categoria na tela de escolha. */
@@ -54,6 +60,7 @@ export const formatImages: Record<string, string> = {
   puzzle: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/quebra-cabecas.webp",
   memory: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/jogos-de-memoria.webp",
   scene: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/cenas.webp",
+  sequence: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/sequencias.webp",
 };
 
 function withGeneratedImage(choice: Choice): Choice {
