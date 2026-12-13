@@ -732,6 +732,31 @@ const extra: ActivityContent[] = [
       { name: "FLOR ABERTA", emoji: "🌸", phrase: "A flor abriu." },
     ],
   ),
+  phrases("frases-eu-quero-comer", [
+    ["🙋 💧", ["EU", "QUERO", "ÁGUA"]],
+    ["🙋 🫘", ["EU", "QUERO", "FEIJÃO"]],
+    ["🙋 🥛", ["EU", "QUERO", "LEITE"]],
+  ]),
+  phrases("frases-eu-quero-lanche", [
+    ["🙋 🍌", ["EU", "QUERO", "BANANA"]],
+    ["🙋 🍎", ["EU", "QUERO", "MAÇÃ"]],
+    ["🙋 🍞", ["EU", "QUERO", "PÃO"]],
+  ]),
+  phrases("frases-eu-quero-fazer", [
+    ["🙋 🍽️", ["EU", "QUERO", "COMER"]],
+    ["🙋 🌙", ["EU", "QUERO", "JANTAR"]],
+    ["🙋 🧩", ["EU", "QUERO", "BRINCAR"]],
+  ]),
+  phrases("frases-eu-quero-cuidar", [
+    ["🙋 🛁", ["EU", "QUERO", "BANHO"]],
+    ["🙋 😴", ["EU", "QUERO", "DORMIR"]],
+    ["🙋 🚽", ["EU", "QUERO", "BANHEIRO"]],
+  ]),
+  phrases("frases-mamae-eu-quero", [
+    ["👩 💧", ["MAMÃE", "EU", "QUERO", "ÁGUA"]],
+    ["👩 🤗", ["MAMÃE", "EU", "QUERO", "COLO"]],
+    ["👩 🤝", ["MAMÃE", "EU", "QUERO", "AJUDA"]],
+  ]),
   sequence(
     "seq-banho-cachorro",
     "Vamos dar banho no cachorro? Toque nas figuras na ordem.",

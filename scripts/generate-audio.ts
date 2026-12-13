@@ -46,6 +46,7 @@ import {
   confirmationPhrase,
   sentencePhrase,
   sequenceMarker,
+  wordPhrase,
   yourTurnSaying,
 } from "../lib/audio-phrases";
 import { phraseAudioKey, wordAudioKey } from "../lib/generated-audio";
@@ -96,7 +97,11 @@ function collectEntries(): Entry[] {
           phrases.add(sequenceMarker(i, round.stepPhrases!.length));
         });
       }
-      if (kind === "sentence") phrases.add(sentencePhrase(round.answer));
+      if (kind === "sentence") {
+        phrases.add(sentencePhrase(round.answer));
+        // Cada toque na cartinha fala a palavra ("Eu." "Quero." ...).
+        for (const word of round.words ?? []) phrases.add(wordPhrase(word));
+      }
       if (kind === "scene")
         for (const choice of round.choices) {
           phrases.add(confirmationPhrase(choice.name));

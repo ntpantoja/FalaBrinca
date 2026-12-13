@@ -11,7 +11,9 @@ import {
 import { spokenWordForm, syllables } from "../lib/syllables";
 
 test("palavra falada: inteiro, sílabas pausadas, inteiro de novo", () => {
-  assert.equal(spokenWordForm("MAÇÃ"), "Maçã. Ma... çã. Maçã!");
+  // Truque fonético: a sílaba falada é "sã" para a fricativa soar clara
+  // (a separação escrita continua ma-çã, ver auditoria abaixo).
+  assert.equal(spokenWordForm("MAÇÃ"), "Maçã. Ma... sã. Maçã!");
   assert.equal(
     spokenWordForm("CACHORRO"),
     "Cachorro. Ca... chor... ro. Cachorro!",

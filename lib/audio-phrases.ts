@@ -32,6 +32,8 @@ export const audioPhrases = {
   sequenceWrong: "Vamos olhar de novo? Qual figura vem agora?",
   sequenceReplay: "Agora vamos ouvir a história inteira.",
   sequenceYourTurn: "Agora é sua vez de contar a história.",
+  sentenceIntro: "Vamos montar uma frase.",
+  sentenceOrder: "Toque nas palavras na ordem.",
 } as const;
 
 /**
@@ -57,4 +59,10 @@ export function confirmationPhrase(name: string): string {
 /** "MENINO COME MAÇÃ" -> "Menino come maçã." */
 export function sentencePhrase(answer: string): string {
   return confirmationPhrase(answer);
+}
+
+/** "ÁGUA" -> "Água." (palavra falada ao tocar na cartinha da frase). */
+export function wordPhrase(name: string): string {
+  const word = name.split(":").pop()!.trim();
+  return `${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}.`;
 }
