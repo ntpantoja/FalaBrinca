@@ -28,39 +28,66 @@ export function generatedWordImage(name: string): string | undefined {
 
 /** Ilustração completa de cada cena do modo Cenas, por id da atividade. */
 export const sceneImages: Record<string, string> = {
-  "cena-hora-de-comer": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-hora-de-comer.webp",
-  "cena-cachorro-no-parque": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-cachorro-no-parque.webp",
-  "cena-escovar-os-dentes": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-escovar-os-dentes.webp",
-  "cena-passeio-de-carro": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-passeio-de-carro.webp",
-  "cena-regando-a-flor": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-regando-a-flor.webp",
-  "cena-hora-de-dormir": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-hora-de-dormir.webp",
-  "cena-aniversario": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-aniversario.webp",
-  "cena-na-praia": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-na-praia.webp",
-  "cena-dia-de-chuva": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-dia-de-chuva.webp",
-  "cena-no-medico": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-no-medico.webp",
-  "cena-na-feira": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-na-feira.webp",
-  "cena-no-parquinho": "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-no-parquinho.webp",
+  "cena-hora-de-comer":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-hora-de-comer.webp",
+  "cena-cachorro-no-parque":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-cachorro-no-parque.webp",
+  "cena-escovar-os-dentes":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-escovar-os-dentes.webp",
+  "cena-passeio-de-carro":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-passeio-de-carro.webp",
+  "cena-regando-a-flor":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-regando-a-flor.webp",
+  "cena-hora-de-dormir":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-hora-de-dormir.webp",
+  "cena-aniversario":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-aniversario.webp",
+  "cena-na-praia":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-na-praia.webp",
+  "cena-dia-de-chuva":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-dia-de-chuva.webp",
+  "cena-no-medico":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-no-medico.webp",
+  "cena-na-feira":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-na-feira.webp",
+  "cena-no-parquinho":
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/cenas/cena-no-parquinho.webp",
 };
 
 /** Ilustração de cada categoria na tela de escolha. */
 export const categoryImages: Record<string, string> = {
-  animals: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/animais.webp",
-  foods: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/alimentos.webp",
-  colors: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/cores.webp",
-  objects: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/objetos.webp",
-  emotions: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/emocoes.webp",
-  transports: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/transportes.webp",
-  actions: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/acoes.webp",
-  nature: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/natureza.webp",
+  animals:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/animais.webp",
+  foods:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/alimentos.webp",
+  colors:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/cores.webp",
+  objects:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/objetos.webp",
+  emotions:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/emocoes.webp",
+  transports:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/transportes.webp",
+  actions:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/acoes.webp",
+  nature:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/categorias/natureza.webp",
 };
 
 /** Ilustração de cada tipo de jogo na tela inicial. */
 export const formatImages: Record<string, string> = {
-  learning: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/palavras-e-frases.webp",
-  puzzle: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/quebra-cabecas.webp",
-  memory: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/jogos-de-memoria.webp",
-  scene: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/cenas.webp",
-  sequence: "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/sequencias.webp",
+  learning:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/palavras-e-frases.webp",
+  puzzle:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/quebra-cabecas.webp",
+  memory:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/jogos-de-memoria.webp",
+  scene:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/cenas.webp",
+  sequence:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/sequencias.webp",
+  matching:
+    "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated/formatos/ligar-as-figuras.webp",
 };
 
 function withGeneratedImage(choice: Choice): Choice {
@@ -86,6 +113,15 @@ export function withGeneratedImages(content: ActivityContent): ActivityContent {
       choices: round.choices.map(withGeneratedImage),
       ...(round.sequence
         ? { sequence: round.sequence.map(withGeneratedImage) }
+        : {}),
+      ...(round.matchPairs
+        ? {
+            matchPairs: round.matchPairs.map((pair) => ({
+              ...pair,
+              from: withGeneratedImage(pair.from),
+              to: withGeneratedImage(pair.to),
+            })),
+          }
         : {}),
     })),
   };

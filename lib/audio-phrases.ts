@@ -34,6 +34,8 @@ export const audioPhrases = {
   sequenceYourTurn: "Agora é sua vez de contar a história.",
   sentenceIntro: "Vamos montar uma frase.",
   sentenceOrder: "Toque nas palavras na ordem.",
+  matchingWrong: "Vamos olhar de novo? Qual figura combina?",
+  matchingYourTurn: "Agora é sua vez de falar os pares.",
 } as const;
 
 /**

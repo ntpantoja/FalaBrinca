@@ -113,6 +113,39 @@ function sequence(
   };
 }
 
+type MatchItem = {
+  from: [string, string];
+  to: [string, string];
+  phrase: string;
+};
+/**
+ * Ligar as figuras: 3 figuras de um lado, 3 destinos embaralhados do
+ * outro. A criança toca na figura, ouve o nome, toca no destino e, ao
+ * acertar, ouve a frase de relação ("A abelha faz o mel!").
+ */
+function matching(
+  id: string,
+  prompt: string,
+  pairs: MatchItem[],
+): ActivityContent {
+  return {
+    id,
+    rounds: [
+      {
+        prompt,
+        hint: "Converse sobre cada par: quem faz, quem mora, quem usa.",
+        answer: pairs.map((p) => `${p.from[0]} → ${p.to[0]}`).join(", "),
+        choices: [],
+        matchPairs: pairs.map((p) => ({
+          from: c(p.from[0], p.from[1]),
+          to: c(p.to[0], p.to[1]),
+          phrase: p.phrase,
+        })),
+      },
+    ],
+  };
+}
+
 const extra: ActivityContent[] = [
   figures("sentimentos-iniciais", [
     ["FELIZ", "😊", "Uma carinha que pode mostrar alegria."],
@@ -765,6 +798,132 @@ const extra: ActivityContent[] = [
       { name: "SABÃO", emoji: "🧼", phrase: "Passamos sabão e fez espuma." },
       { name: "ENXAGUAR", emoji: "🚿", phrase: "Enxaguamos o cachorro." },
       { name: "SECAR", emoji: "🧺", phrase: "Secamos com a toalha." },
+    ],
+  ),
+  matching(
+    "ligar-animais-1",
+    "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+    [
+      {
+        from: ["ABELHA", "🐝"],
+        to: ["MEL", "🍯"],
+        phrase: "A abelha faz o mel!",
+      },
+      {
+        from: ["PEIXE", "🐟"],
+        to: ["RIO", "🏞️"],
+        phrase: "O peixe mora no rio.",
+      },
+      {
+        from: ["VACA", "🐄"],
+        to: ["LEITE", "🥛"],
+        phrase: "A vaca dá o leite.",
+      },
+    ],
+  ),
+  matching(
+    "ligar-animais-2",
+    "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+    [
+      {
+        from: ["GALINHA", "🐔"],
+        to: ["OVO", "🥚"],
+        phrase: "A galinha põe o ovo.",
+      },
+      {
+        from: ["COELHO", "🐰"],
+        to: ["CENOURA", "🥕"],
+        phrase: "O coelho come a cenoura.",
+      },
+      {
+        from: ["PÁSSARO", "🐦"],
+        to: ["NINHO", "🪺"],
+        phrase: "O pássaro mora no ninho.",
+      },
+    ],
+  ),
+  matching(
+    "ligar-animais-3",
+    "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+    [
+      {
+        from: ["MACACO", "🐵"],
+        to: ["BANANA", "🍌"],
+        phrase: "O macaco come a banana.",
+      },
+      {
+        from: ["BORBOLETA", "🦋"],
+        to: ["FLOR", "🌸"],
+        phrase: "A borboleta pousa na flor.",
+      },
+      {
+        from: ["SAPO", "🐸"],
+        to: ["LAGOA", "🪷"],
+        phrase: "O sapo pula na lagoa.",
+      },
+    ],
+  ),
+  matching(
+    "ligar-objetos",
+    "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+    [
+      {
+        from: ["ESCOVA", "🪥"],
+        to: ["DENTES", "🦷"],
+        phrase: "A escova limpa os dentes.",
+      },
+      {
+        from: ["CHAVE", "🔑"],
+        to: ["PORTA", "🚪"],
+        phrase: "A chave abre a porta.",
+      },
+      {
+        from: ["BOLA", "⚽"],
+        to: ["GOL", "🥅"],
+        phrase: "A bola entra no gol!",
+      },
+    ],
+  ),
+  matching(
+    "ligar-natureza",
+    "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+    [
+      {
+        from: ["CHUVA", "🌧️"],
+        to: ["GUARDA-CHUVA", "☂️"],
+        phrase: "Na chuva, usamos o guarda-chuva.",
+      },
+      {
+        from: ["SOL", "☀️"],
+        to: ["ÓCULOS", "🕶️"],
+        phrase: "No sol, usamos os óculos.",
+      },
+      {
+        from: ["LUA", "🌙"],
+        to: ["CAMA", "🛏️"],
+        phrase: "À noite, dormimos na cama.",
+      },
+    ],
+  ),
+  matching(
+    "ligar-alimentos",
+    "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+    [
+      {
+        from: ["PÃO", "🍞"],
+        to: ["MANTEIGA", "🧈"],
+        phrase: "Passamos manteiga no pão.",
+      },
+      {
+        from: ["OVO", "🥚"],
+        to: ["FRIGIDEIRA", "🍳"],
+        phrase: "O ovo frita na frigideira.",
+      },
+      {
+        from: ["LEITE", "🥛"],
+        to: ["COPO", "🥤"],
+        phrase: "O leite vai no copo.",
+      },
     ],
   ),
 ];

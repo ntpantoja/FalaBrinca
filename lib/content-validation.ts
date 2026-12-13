@@ -48,7 +48,9 @@ function choice(v: unknown): v is Choice {
     drawing(c.emoji) &&
     (safeMediaUrl(c.image_url) ||
       (typeof c.image_url === "string" &&
-        /^\/(?:puzzles\/[a-z0-9-]+\.svg|images\/palavras\/[a-z0-9-]+\.webp)$/.test(c.image_url))) &&
+        /^\/(?:puzzles\/[a-z0-9-]+\.svg|images\/palavras\/[a-z0-9-]+\.webp)$/.test(
+          c.image_url,
+        ))) &&
     safeMediaUrl(c.audio_url)
   );
 }
@@ -76,7 +78,8 @@ export function validateActivity(input: unknown): ManagedActivity | null {
     a.kind === "sequence" ||
     a.kind === "figures" ||
     a.kind === "association" ||
-    a.kind === "sentence"
+    a.kind === "sentence" ||
+    a.kind === "matching"
       ? a.kind
       : a.difficulty === "beginner"
         ? "figures"
@@ -158,6 +161,38 @@ export function validateActivity(input: unknown): ManagedActivity | null {
           audio_url: c.audio_url || undefined,
         })),
         stepPhrases: stepPhrases.map((p) => p.trim()),
+      });
+    } else if (kind === "matching") {
+      // Ligar as figuras: 3 pares figura → destino, cada um com a frase
+      // de relação falada ao acertar.
+      const pairs = r.matchPairs;
+      const clean = (c: Choice) => ({
+        name: c.name.trim(),
+        emoji: c.emoji,
+        image_url: c.image_url || undefined,
+        audio_url: c.audio_url || undefined,
+      });
+      if (
+        !Array.isArray(pairs) ||
+        pairs.length !== 3 ||
+        !pairs.every(
+          (p) => p && choice(p.from) && choice(p.to) && text(p.phrase, 2, 160),
+        ) ||
+        new Set(pairs.map((p) => p.from.name.trim())).size !== 3 ||
+        new Set(pairs.map((p) => p.to.name.trim())).size !== 3
+      )
+        return null;
+      rounds.push({
+        prompt: r.prompt.trim(),
+        answer: r.answer.trim(),
+        hint: r.hint.trim(),
+        scene: r.scene,
+        choices: [],
+        matchPairs: pairs.map((p) => ({
+          from: clean(p.from),
+          to: clean(p.to),
+          phrase: p.phrase.trim(),
+        })),
       });
     } else if (kind === "puzzle") {
       if (

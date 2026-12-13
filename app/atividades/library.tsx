@@ -22,6 +22,7 @@ import { PuzzleActivity } from "../../components/puzzle-activity";
 import { MemoryActivity } from "../../components/memory-activity";
 import { SceneActivity } from "../../components/scene-activity";
 import { SequenceActivity } from "../../components/sequence-activity";
+import { MatchingActivity } from "../../components/matching-activity";
 import { categoryImages, formatImages } from "../../lib/generated-images";
 import { generatedWordAudio } from "../../lib/generated-audio";
 import { WordPractice } from "../../components/word-practice";
@@ -95,7 +96,7 @@ export default function Library({
   // Atividades separadas por tipo (pedido do Neto): palavras e frases,
   // quebra-cabeças, memória e cenas não se misturam mais na mesma trilha.
   const [format, setFormat] = useState<
-    "learning" | "puzzle" | "memory" | "scene" | "sequence"
+    "learning" | "puzzle" | "memory" | "scene" | "sequence" | "matching"
   >("learning");
   const [category, setCategory] = useState<Category>("animals");
   const [game, setGame] = useState<
@@ -340,7 +341,11 @@ export default function Library({
     const audios = new Set<string>();
     for (const round of content.rounds) {
       if (round.scene_image_url) images.add(round.scene_image_url);
-      for (const choice of [...round.choices, ...(round.sequence ?? [])]) {
+      for (const choice of [
+        ...round.choices,
+        ...(round.sequence ?? []),
+        ...(round.matchPairs ?? []).flatMap((pair) => [pair.from, pair.to]),
+      ]) {
         if (choice.image_url?.startsWith("https://"))
           images.add(choice.image_url);
         const audio = generatedWordAudio(choice.name);
@@ -619,6 +624,7 @@ export default function Library({
   const categoryFinished = mixed && !!firstActivity && !nextActivity;
   const hasScenes = activities.some((a) => a.kind === "scene");
   const hasSequences = activities.some((a) => a.kind === "sequence");
+  const hasMatching = activities.some((a) => a.kind === "matching");
   return (
     <main className={`kids-app ${game ? "kids-playing" : ""}`}>
       {game ? (
@@ -639,6 +645,21 @@ export default function Library({
           />
         ) : game.adventure.kind === "sequence" ? (
           <SequenceActivity
+            key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
+            adventure={game.adventure}
+            content={game.content}
+            finishLabel={finishLabel}
+            sound={progress.sound}
+            voiceSettings={progress.practice}
+            onExit={() => navigate("categories")}
+            onAttempt={attempt}
+            onWord={practiced}
+            onWordPracticed={recordWord}
+            onComplete={() => complete()}
+            onPause={updateTiming}
+          />
+        ) : game.adventure.kind === "matching" ? (
+          <MatchingActivity
             key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
             adventure={game.adventure}
             content={game.content}
@@ -818,7 +839,12 @@ export default function Library({
                 navigate("categories");
               }}
             >
-              <img decoding="async" src={formatImages.learning} alt="" draggable={false} />
+              <img
+                decoding="async"
+                src={formatImages.learning}
+                alt=""
+                draggable={false}
+              />
               <strong>Palavras e frases</strong>
               <small>Ouvir, repetir e montar frases</small>
             </button>
@@ -830,7 +856,12 @@ export default function Library({
                 navigate("categories");
               }}
             >
-              <img decoding="async" src={formatImages.puzzle} alt="" draggable={false} />
+              <img
+                decoding="async"
+                src={formatImages.puzzle}
+                alt=""
+                draggable={false}
+              />
               <strong>Quebra-cabeças</strong>
               <small>Montar as figuras peça por peça</small>
             </button>
@@ -842,7 +873,12 @@ export default function Library({
                 navigate("categories");
               }}
             >
-              <img decoding="async" src={formatImages.memory} alt="" draggable={false} />
+              <img
+                decoding="async"
+                src={formatImages.memory}
+                alt=""
+                draggable={false}
+              />
               <strong>Jogos de memória</strong>
               <small>Encontrar os pares iguais</small>
             </button>
@@ -855,7 +891,12 @@ export default function Library({
                   navigate("categories");
                 }}
               >
-                <img decoding="async" src={formatImages.scene} alt="" draggable={false} />
+                <img
+                  decoding="async"
+                  src={formatImages.scene}
+                  alt=""
+                  draggable={false}
+                />
                 <strong>Cenas</strong>
                 <small>Olhar a cena e responder</small>
               </button>
@@ -869,9 +910,33 @@ export default function Library({
                   navigate("categories");
                 }}
               >
-                <img decoding="async" src={formatImages.sequence} alt="" draggable={false} />
+                <img
+                  decoding="async"
+                  src={formatImages.sequence}
+                  alt=""
+                  draggable={false}
+                />
                 <strong>Sequências</strong>
                 <small>Contar a história na ordem</small>
+              </button>
+            )}
+            {hasMatching && (
+              <button
+                className="kids-type-card type-matching"
+                aria-label="Ligar as figuras"
+                onClick={() => {
+                  setFormat("matching");
+                  navigate("categories");
+                }}
+              >
+                <img
+                  decoding="async"
+                  src={formatImages.matching}
+                  alt=""
+                  draggable={false}
+                />
+                <strong>Ligar as figuras</strong>
+                <small>Quem combina com quem?</small>
               </button>
             )}
           </div>

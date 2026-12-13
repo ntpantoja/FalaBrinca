@@ -88,7 +88,8 @@ function collectEntries(): Entry[] {
       if (
         kind === "association" ||
         kind === "scene" ||
-        kind === "sequence"
+        kind === "sequence" ||
+        kind === "matching"
       )
         phrases.add(round.prompt);
       if (kind === "sequence" && round.stepPhrases) {
@@ -97,6 +98,8 @@ function collectEntries(): Entry[] {
           phrases.add(sequenceMarker(i, round.stepPhrases!.length));
         });
       }
+      if (kind === "matching" && round.matchPairs)
+        for (const pair of round.matchPairs) phrases.add(pair.phrase);
       if (kind === "sentence") {
         phrases.add(sentencePhrase(round.answer));
         // Cada toque na cartinha fala a palavra ("Eu." "Quero." ...).

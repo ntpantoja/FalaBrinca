@@ -27,6 +27,7 @@ import { MemoryActivity } from "../../../components/memory-activity";
 import { Activity } from "../../../components/activity";
 import { SceneActivity } from "../../../components/scene-activity";
 import { SequenceActivity } from "../../../components/sequence-activity";
+import { MatchingActivity } from "../../../components/matching-activity";
 const blankRound = (): Round => ({
   prompt: "Ouça e repita a palavra. Depois selecione a figura.",
   hint: "Repita com a criança, sem cobrar a pronúncia.",
@@ -113,8 +114,24 @@ export default function Admin() {
   ) {
     if (!editor) return;
     const round = editor.content.rounds[index];
-    const sequence =
-      editor.kind === "sentence" || editor.kind === "sequence";
+    if (editor.kind === "matching") {
+      // Lista achatada: figura e destino de cada par, alternando.
+      const pairs = (round.matchPairs ?? []).map((pair, i) => {
+        const from =
+          choiceIndex === i * 2 ? { ...pair.from, ...update } : pair.from;
+        const to =
+          choiceIndex === i * 2 + 1 ? { ...pair.to, ...update } : pair.to;
+        return { ...pair, from, to };
+      });
+      patchRound(index, {
+        matchPairs: pairs,
+        answer: pairs
+          .map((pair) => `${pair.from.name} → ${pair.to.name}`)
+          .join(", "),
+      });
+      return;
+    }
+    const sequence = editor.kind === "sentence" || editor.kind === "sequence";
     const list = sequence ? round.sequence! : round.choices;
     const old = list[choiceIndex];
     const next = list.map((c, i) =>
@@ -138,7 +155,8 @@ export default function Admin() {
       editor.kind === "memory" ||
       editor.kind === "scene" ||
       editor.kind === "sequence" ||
-      editor.kind === "sentence"
+      editor.kind === "sentence" ||
+      editor.kind === "matching"
     ) {
       setEditor({ ...editor, difficulty: value });
       return;
@@ -186,36 +204,61 @@ export default function Admin() {
           ? "intermediate"
           : "beginner";
     const round: Round =
-      value === "sequence"
+      value === "matching"
         ? {
-            prompt: "Vamos contar uma história? Toque nas figuras na ordem.",
-            hint: "Converse sobre o que acontece primeiro, depois e por último.",
-            answer: "PLANTAR → BROTAR → CRESCER",
+            prompt:
+              "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+            hint: "Converse sobre cada par.",
+            answer: "ABELHA → MEL, PEIXE → RIO, VACA → LEITE",
             choices: [],
-            sequence: [
-              { name: "PLANTAR", emoji: "🌱" },
-              { name: "BROTAR", emoji: "🌿" },
-              { name: "CRESCER", emoji: "🪴" },
-            ],
-            stepPhrases: [
-              "Plantei o feijão na terra.",
-              "A sementinha brotou.",
-              "A planta cresceu bem alto.",
+            matchPairs: [
+              {
+                from: { name: "ABELHA", emoji: "🐝" },
+                to: { name: "MEL", emoji: "🍯" },
+                phrase: "A abelha faz o mel!",
+              },
+              {
+                from: { name: "PEIXE", emoji: "🐟" },
+                to: { name: "RIO", emoji: "🏞️" },
+                phrase: "O peixe mora no rio.",
+              },
+              {
+                from: { name: "VACA", emoji: "🐄" },
+                to: { name: "LEITE", emoji: "🥛" },
+                phrase: "A vaca dá o leite.",
+              },
             ],
           }
-        : value === "sentence"
-        ? {
-            prompt: "Vamos contar uma história?",
-            hint: "Observe e converse com a criança.",
-            answer: "O gato quer a bola.",
-            choices: [],
-            sequence: [
-              { name: "GATO", emoji: "🐱" },
-              { name: "QUER", emoji: "🤲" },
-              { name: "BOLA", emoji: "⚽" },
-            ],
-          }
-        : blankRound();
+        : value === "sequence"
+          ? {
+              prompt: "Vamos contar uma história? Toque nas figuras na ordem.",
+              hint: "Converse sobre o que acontece primeiro, depois e por último.",
+              answer: "PLANTAR → BROTAR → CRESCER",
+              choices: [],
+              sequence: [
+                { name: "PLANTAR", emoji: "🌱" },
+                { name: "BROTAR", emoji: "🌿" },
+                { name: "CRESCER", emoji: "🪴" },
+              ],
+              stepPhrases: [
+                "Plantei o feijão na terra.",
+                "A sementinha brotou.",
+                "A planta cresceu bem alto.",
+              ],
+            }
+          : value === "sentence"
+            ? {
+                prompt: "Vamos contar uma história?",
+                hint: "Observe e converse com a criança.",
+                answer: "O gato quer a bola.",
+                choices: [],
+                sequence: [
+                  { name: "GATO", emoji: "🐱" },
+                  { name: "QUER", emoji: "🤲" },
+                  { name: "BOLA", emoji: "⚽" },
+                ],
+              }
+            : blankRound();
     if (value === "puzzle") {
       round.choices = round.choices.slice(0, 1);
       round.prompt = "Vamos montar a figura?";
@@ -341,7 +384,9 @@ export default function Admin() {
           ? SceneActivity
           : preview?.kind === "sequence"
             ? SequenceActivity
-            : Activity;
+            : preview?.kind === "matching"
+              ? MatchingActivity
+              : Activity;
   const visibleActivities = activities.filter(
     (a) =>
       activityGroup(a.kind) === group &&
@@ -542,9 +587,11 @@ export default function Admin() {
                         ? "Cena: use a mesma pista visual (a cena) em todas as rodadas e escreva uma pergunta por rodada — quem, o quê, onde. Marque a resposta correta entre as três figuras."
                         : editor.kind === "sequence"
                           ? "Sequência: uma historinha por rodada, com 3 ou 4 etapas ilustradas na ordem (primeiro, depois, por último). A criança toca nas cartas na ordem e ouve a frase de cada etapa; no fim, a história inteira é narrada."
-                        : editor.kind === "association"
-                          ? "Escreva a pergunta falada, escolha uma pista visual e marque a resposta correta."
-                          : "Escreva a frase que será narrada e escolha as figuras da sequência. As palavras não aparecem para a criança."}
+                          : editor.kind === "matching"
+                            ? "Ligar as figuras: 3 pares figura → destino por rodada (abelha → mel). A criança toca na figura, ouve o nome, toca no destino e ouve a frase de relação do par."
+                            : editor.kind === "association"
+                              ? "Escreva a pergunta falada, escolha uma pista visual e marque a resposta correta."
+                              : "Escreva a frase que será narrada e escolha as figuras da sequência. As palavras não aparecem para a criança."}
               </p>
             </div>
             {editor.content.rounds.map((round, index) => (
@@ -598,9 +645,14 @@ export default function Admin() {
                   </label>
                 </div>
                 <div className="choice-editors">
-                  {(editor.kind === "sentence" || editor.kind === "sequence"
-                    ? round.sequence!
-                    : round.choices
+                  {(editor.kind === "matching"
+                    ? (round.matchPairs ?? []).flatMap((pair) => [
+                        pair.from,
+                        pair.to,
+                      ])
+                    : editor.kind === "sentence" || editor.kind === "sequence"
+                      ? round.sequence!
+                      : round.choices
                   ).map((choice, choiceIndex) => (
                     <div className="choice-editor" key={choiceIndex}>
                       <div className="choice-preview">
@@ -695,6 +747,32 @@ export default function Admin() {
                     </div>
                   ))}
                 </div>
+                {editor.kind === "matching" && (
+                  <div className="editor-grid">
+                    {(round.matchPairs ?? []).map((pair, pairIndex) => (
+                      <label key={pairIndex}>
+                        Frase do par {pairIndex + 1} ({pair.from.name} →{" "}
+                        {pair.to.name})
+                        <input
+                          required
+                          minLength={2}
+                          maxLength={160}
+                          value={pair.phrase}
+                          onChange={(e) =>
+                            patchRound(index, {
+                              matchPairs: (round.matchPairs ?? []).map(
+                                (p, i) =>
+                                  i === pairIndex
+                                    ? { ...p, phrase: e.target.value }
+                                    : p,
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
                 {editor.kind === "sequence" && (
                   <div className="editor-grid">
                     {(round.stepPhrases ?? []).map((phrase, stepIndex) => (
@@ -863,6 +941,33 @@ export default function Admin() {
                     if (group === "puzzle")
                       activity.content.rounds[0].choices =
                         activity.content.rounds[0].choices.slice(0, 1);
+                    if (group === "matching")
+                      activity.content.rounds = [
+                        {
+                          prompt:
+                            "Vamos ligar as figuras? Toque numa figura e depois no lugar dela.",
+                          hint: "Converse sobre cada par.",
+                          answer: "ABELHA → MEL, PEIXE → RIO, VACA → LEITE",
+                          choices: [],
+                          matchPairs: [
+                            {
+                              from: { name: "ABELHA", emoji: "🐝" },
+                              to: { name: "MEL", emoji: "🍯" },
+                              phrase: "A abelha faz o mel!",
+                            },
+                            {
+                              from: { name: "PEIXE", emoji: "🐟" },
+                              to: { name: "RIO", emoji: "🏞️" },
+                              phrase: "O peixe mora no rio.",
+                            },
+                            {
+                              from: { name: "VACA", emoji: "🐄" },
+                              to: { name: "LEITE", emoji: "🥛" },
+                              phrase: "A vaca dá o leite.",
+                            },
+                          ],
+                        },
+                      ];
                     if (group === "sequence")
                       activity.content.rounds = [
                         {
