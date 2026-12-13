@@ -10,6 +10,7 @@ export function Picture({ choice }: { choice: Choice }) {
       src={choice.image_url}
       alt={choice.name}
       draggable={false}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
     />

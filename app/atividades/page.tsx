@@ -18,9 +18,12 @@ export default function ActivitiesPage() {
       return;
     }
     try {
-      const device = await authenticatedFetch("/api/devices", {
-        method: "POST",
-      });
+      // Dispositivo e biblioteca em paralelo: uma ida a menos de espera
+      // na abertura do app.
+      const [device, response] = await Promise.all([
+        authenticatedFetch("/api/devices", { method: "POST" }),
+        authenticatedFetch("/api/library"),
+      ]);
       if (device.status === 409) {
         window.location.replace("/dispositivos");
         return;
@@ -29,7 +32,6 @@ export default function ActivitiesPage() {
         const result = await device.json();
         throw new Error(result.error);
       }
-      const response = await authenticatedFetch("/api/library");
       const result = await response.json();
       if (response.status === 401) {
         window.location.replace("/conta?modo=login");

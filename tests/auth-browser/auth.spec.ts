@@ -1576,16 +1576,14 @@ test("trilha da categoria encadeia jogos e desbloqueia o nível seguinte", async
   await finishFigures(games[0].id);
   await page.getByRole("button", { name: "Próxima atividade" }).click();
   await finishFigures(games[1].id);
-  await page.getByRole("button", { name: "Voltar à categoria" }).click();
+  // Sem tela de níveis: da recompensa volta direto às categorias.
+  await page
+    .getByRole("button", { name: "Escolher outra categoria" })
+    .click();
   await expect(
-    page.getByRole("button", { name: "Nível 1, concluído" }),
-  ).toBeEnabled();
-  await expect(
-    page.getByRole("button", { name: "Nível 2, disponível" }),
-  ).toBeEnabled();
-  await expect(
-    page.getByRole("button", { name: "Nível 3, bloqueado" }),
-  ).toBeDisabled();
+    page.getByRole("button", { name: "Animais", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".kids-levels")).toHaveCount(0);
 
   await page.reload();
   await openCategory();
@@ -1747,14 +1745,15 @@ test("voltar durante o carregamento não abre a atividade depois", async ({
     page.getByRole("status").filter({ hasText: "Carregando a atividade" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Voltar", exact: true }).click();
+  // Sem tela intermediária: voltar do carregamento cai no início.
   await expect(
-    page.getByRole("button", { name: "Animais", exact: true }),
+    page.getByRole("button", { name: "Palavras e frases", exact: true }),
   ).toBeVisible();
   // Mesmo depois que a resposta chega, o jogo não abre sozinho.
   await page.waitForTimeout(3500);
   await expect(page.locator(".word-hero-card")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Animais", exact: true }),
+    page.getByRole("button", { name: "Palavras e frases", exact: true }),
   ).toBeVisible();
 });
 

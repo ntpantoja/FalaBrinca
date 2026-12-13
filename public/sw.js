@@ -1,4 +1,4 @@
-const CACHE = "falabrinca-v10";
+const CACHE = "falabrinca-v11";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -27,12 +27,19 @@ self.addEventListener("fetch", (event) => {
   // cache-first para repetir sem baixar de novo. O fetch em modo CORS
   // (o Storage responde Access-Control-Allow-Origin: *) gera resposta
   // cacheável, ao contrário do pedido opaco do elemento de áudio.
+  // Imagens geradas e marca (activity-media) também: o Storage responde
+  // "private, no-cache", então sem isto cada tela rebaixa as ilustrações.
+  // Nomes são estáveis; troca de arte sobe a versão do cache acima.
   if (
     event.request.method === "GET" &&
     url.hostname.endsWith(".supabase.co") &&
-    url.pathname.startsWith(
+    (url.pathname.startsWith(
       "/storage/v1/object/public/activity-audio/generated/",
-    )
+    ) ||
+      url.pathname.startsWith(
+        "/storage/v1/object/public/activity-media/generated/",
+      ) ||
+      url.pathname.startsWith("/storage/v1/object/public/activity-media/brand/"))
   ) {
     event.respondWith(
       caches.match(event.request).then(

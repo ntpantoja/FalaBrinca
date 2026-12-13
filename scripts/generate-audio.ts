@@ -3,7 +3,7 @@
  *
  * Voz feminina acolhedora pt-BR, ritmo lento (decisão do Neto, 12/12/2026):
  * palavras em --speed 80 no formato inteiro-sílabas-inteiro
- * ("Maçã. Ma... cã. Maçã!"), frases em --speed 85.
+ * ("Maçã. Ma... çã. Maçã!"), frases em --speed 85.
  *
  * Uso:
  *   node --conditions=react-server --import tsx scripts/generate-audio.ts
