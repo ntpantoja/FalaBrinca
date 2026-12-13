@@ -224,24 +224,24 @@ export function PuzzleActivity(props: DiscoveryProps) {
         setGhost(null);
       }}
     >
-      <p className="activity-instruction">
-        Arraste as quatro peças para o quadro.
+      <p className="sr-only" aria-live="polite">
+        Arraste as quatro peças para o quadro.{" "}
+        {slots.filter((p) => p !== null).length} de 4 peças colocadas.
       </p>
-      <p className="puzzle-counter" aria-live="polite">
-        {slots.filter((p) => p !== null).length} de 4 peças
-      </p>
-      <div
-        className="puzzle-model"
-        role="img"
-        aria-label={`Modelo do quebra-cabeça: ${target.name}`}
-      >
-        <PuzzlePicture choice={target} />
+      <div className="puzzle-stage">
+        <div
+          className="puzzle-model"
+          role="img"
+          aria-label={`Modelo do quebra-cabeça: ${target.name}`}
+        >
+          <PuzzlePicture choice={target} />
+        </div>
+        {showCaption && (
+          <p className="game-caption">
+            {target.name.charAt(0) + target.name.slice(1).toLowerCase()}
+          </p>
+        )}
       </div>
-      {showCaption && (
-        <p className="game-caption">
-          {target.name.charAt(0) + target.name.slice(1).toLowerCase()}
-        </p>
-      )}
       {audioError && (
         <p className="word-status" role="status">
           Sem som agora: {audioError}

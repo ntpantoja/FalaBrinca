@@ -122,6 +122,7 @@ export function SceneActivity({
     <section className="scene-activity">
       <div className="kids-screen-header">
         <button
+          type="button"
           className="kids-back"
           aria-label="Sair da atividade"
           onClick={onExit}
