@@ -65,7 +65,7 @@ export function SceneActivity({
   const lastCorrect = useRef<Choice | null>(null);
   const round = content.rounds[step];
   const target = round.choices.find((c) => c.name === round.answer)!;
-  const { speakInstruction, audioError, stop } = useActivityAudio(
+  const { speakInstruction, audioError, speaking, stop } = useActivityAudio(
     sound,
     voiceSettings.volume,
     voiceSettings.rate,
@@ -183,6 +183,7 @@ export function SceneActivity({
         <button
           className={`word-mic ${myTurn ? "my-turn" : ""}`}
           aria-label="Minha vez de falar, sem gravação"
+          disabled={speaking}
           onClick={() => {
             setMyTurn(true);
             speakInstruction(
@@ -205,7 +206,7 @@ export function SceneActivity({
       </p>
       <button
         className={`kids-action learned-action${stage === "retry" ? " retry-action" : ""}`}
-        disabled={stage !== "success"}
+        disabled={stage !== "success" || speaking}
         aria-label={
           step === content.rounds.length - 1
             ? (finishLabel ?? "Ganhar minha estrela")

@@ -260,11 +260,11 @@ for (const activity of catalog)
             ? "Cenas"
             : activity.kind === "sequence"
               ? "Sequências"
-            : activity.kind === "puzzle"
-              ? "Quebra-cabeças"
-              : activity.kind === "memory"
-                ? "Jogos de memória"
-                : "Palavras e frases",
+              : activity.kind === "puzzle"
+                ? "Quebra-cabeças"
+                : activity.kind === "memory"
+                  ? "Jogos de memória"
+                  : "Palavras e frases",
         exact: true,
       })
       .click();
@@ -316,7 +316,9 @@ for (const activity of catalog)
       } else if (activity.kind === "sequence") {
         // Toca nas etapas na ordem da história.
         for (const step of round.sequence!)
-          await page.getByRole("button", { name: step.name, exact: true }).click();
+          await page
+            .getByRole("button", { name: step.name, exact: true })
+            .click();
       } else {
         const answers = round.words
           ? sequencePictures(round.words).map(
@@ -722,10 +724,19 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
     Object.defineProperty(window, "testAudio", { value: audio });
     HTMLMediaElement.prototype.play = function () {
       audio.push(this.src);
+      // Narração termina logo: o botão "Próxima" espera o fim da fala.
+      setTimeout(() => {
+        this.dispatchEvent(new Event("playing"));
+        this.dispatchEvent(new Event("ended"));
+      }, 0);
       return Promise.resolve();
     };
     window.speechSynthesis.speak = (utterance) => {
       spoken.push(utterance.text);
+      setTimeout(() => {
+        utterance.onstart?.(new SpeechSynthesisEvent("start", { utterance }));
+        utterance.onend?.(new SpeechSynthesisEvent("end", { utterance }));
+      }, 0);
     };
   });
   const activity = catalog.find(
@@ -814,6 +825,74 @@ test("nível inicial mantém lápis como modelo e três opções, com áudio e s
   ).toBeEnabled();
   await expect(next).toBeDisabled();
   await expect(next).not.toHaveClass(/retry-action/);
+});
+test("botão Próxima só habilita depois que a voz termina de falar", async ({
+  page,
+}) => {
+  await paidApp(page);
+  // Áudio controlado: só termina quando o teste dispara o evento "ended".
+  await page.addInitScript(() => {
+    Object.assign(window, { testPlayer: null as HTMLMediaElement | null });
+    HTMLMediaElement.prototype.play = function () {
+      (window as unknown as { testPlayer: HTMLMediaElement }).testPlayer = this;
+      this.dispatchEvent(new Event("playing"));
+      return Promise.resolve();
+    };
+    window.speechSynthesis.speak = (u) => {
+      setTimeout(
+        () => u.onend?.(new SpeechSynthesisEvent("end", { utterance: u })),
+        0,
+      );
+    };
+  });
+  const activity = catalog.find(
+    (a) => a.category === "objects" && a.difficulty === "beginner",
+  )!;
+  const rounds = ["LÁPIS", "BOLA"].map((answer) => ({
+    prompt: `Encontre ${answer}`,
+    answer,
+    hint: "Observe o desenho de cima.",
+    choices: [
+      { name: "LÁPIS", emoji: "✏️" },
+      { name: "BOLA", emoji: "⚽" },
+      { name: "LIVRO", emoji: "📘" },
+    ],
+  }));
+  await page.route(`**/api/activities/${activity.id}`, (r) =>
+    r.fulfill({ json: { id: activity.id, rounds } }),
+  );
+  await page.goto("/atividades");
+  await page
+    .getByRole("button", { name: "Palavras e frases", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Objetos", exact: true }).click();
+  const options = page.getByRole("group", {
+    name: "Escolha entre três figuras",
+  });
+  await expect(options.getByRole("button")).toHaveCount(3);
+  // Acerta enquanto a narração inicial ainda toca: a confirmação da
+  // palavra entra na fila e o "Próxima" continua esperando a voz.
+  await options.getByRole("button", { name: "LÁPIS", exact: true }).click();
+  const next = page.getByRole("button", { name: "Pratiquei esta palavra!" });
+  await expect(next).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Minha vez de repetir, sem gravação" }),
+  ).toBeDisabled();
+  // Sair continua liberado para o adulto durante a fala.
+  await expect(
+    page.getByRole("button", { name: "Sair da atividade" }),
+  ).toBeEnabled();
+  // A voz termina: o botão libera.
+  await page.evaluate(() =>
+    (
+      window as unknown as { testPlayer: HTMLMediaElement }
+    ).testPlayer.dispatchEvent(new Event("ended")),
+  );
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(
+    page.getByRole("img", { name: "Figura para imitar: BOLA", exact: true }),
+  ).toBeVisible();
 });
 test("imagem indisponível mostra desenho alternativo e não quebra a atividade", async ({
   page,
@@ -971,10 +1050,18 @@ test("atividade inicia gravação automaticamente e narra a próxima figura sem 
     });
     HTMLMediaElement.prototype.play = function () {
       (window as unknown as { testAudio: string[] }).testAudio.push(this.src);
+      setTimeout(() => {
+        this.dispatchEvent(new Event("playing"));
+        this.dispatchEvent(new Event("ended"));
+      }, 0);
       return Promise.resolve();
     };
     window.speechSynthesis.speak = (u) => {
       (window as unknown as { testSpoken: string[] }).testSpoken.push(u.text);
+      setTimeout(() => {
+        u.onstart?.(new SpeechSynthesisEvent("start", { utterance: u }));
+        u.onend?.(new SpeechSynthesisEvent("end", { utterance: u }));
+      }, 0);
     };
   });
   const withAudio = structuredClone(content[catalog[0].id]);
@@ -1577,9 +1664,7 @@ test("trilha da categoria encadeia jogos e desbloqueia o nível seguinte", async
   await page.getByRole("button", { name: "Próxima atividade" }).click();
   await finishFigures(games[1].id);
   // Sem tela de níveis: da recompensa volta direto às categorias.
-  await page
-    .getByRole("button", { name: "Escolher outra categoria" })
-    .click();
+  await page.getByRole("button", { name: "Escolher outra categoria" }).click();
   await expect(
     page.getByRole("button", { name: "Animais", exact: true }),
   ).toBeVisible();

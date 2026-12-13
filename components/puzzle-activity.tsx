@@ -89,11 +89,12 @@ export function PuzzleActivity(props: DiscoveryProps) {
   const advancing = useRef(false);
   const board = useRef<HTMLDivElement>(null);
   const target = props.content.rounds[step].choices[0];
-  const { speakInstruction, speakWord, audioError, stop } = useActivityAudio(
-    props.sound,
-    props.voiceSettings.volume,
-    props.voiceSettings.rate,
-  );
+  const { speakInstruction, speakWord, audioError, speaking, stop } =
+    useActivityAudio(
+      props.sound,
+      props.voiceSettings.volume,
+      props.voiceSettings.rate,
+    );
   const complete = slots.every((p) => p !== null);
   // Written support: always show the target word when labels are on, when
   // sound is off, or after an audio error.
@@ -212,6 +213,7 @@ export function PuzzleActivity(props: DiscoveryProps) {
       sound={props.sound}
       onExit={props.onExit}
       complete={complete}
+      nextDisabled={speaking}
       onNext={next}
       finishLabel={props.finishLabel}
       paused={paused}

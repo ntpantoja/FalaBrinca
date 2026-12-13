@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { activityAudioPlayer } from "./activity-audio-player";
 import { generatedPhraseAudio, generatedWordAudio } from "./generated-audio";
 import { spokenWordForm } from "./syllables";
+import {
+  AUDIO_START_TIMEOUT_MS,
+  TTS_START_TIMEOUT_MS,
+  audioWaitMs,
+  ttsWaitMs,
+} from "./narration-gate";
 
 /**
  * Áudio de uma atividade, com apoio escrito quando o som falha.
@@ -20,6 +26,13 @@ import { spokenWordForm } from "./syllables";
  * vira 1.25. Gravação manual e voz do aparelho seguem o rate direto.
  *
  * Se tudo falhar, `audioError` recebe o texto para a tela mostrar.
+ *
+ * `speaking` fica true enquanto a narração toca: as telas usam isso para
+ * só habilitar o botão "Próxima" depois que a voz termina (pedido do
+ * Neto — senão a criança pula sem ouvir). Erro de áudio libera o botão:
+ * cada trecho tem timeout de segurança (não começou a tocar em poucos
+ * segundos, ou passou da duração esperada), então a criança nunca fica
+ * travada esperando um som que não vem.
  */
 export type SpeakPart = { text: string } | { word: string; audioUrl?: string };
 
@@ -29,6 +42,7 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
   const settle = useRef<(() => void) | null>(null);
   const voices = useRef<SpeechSynthesisVoice[]>([]);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState(false);
 
   // Voices often load after the first call; re-pick pt-BR when they arrive.
   useEffect(() => {
@@ -46,9 +60,12 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
     version.current++;
     settle.current?.();
     settle.current = null;
+    setSpeaking(false);
     if (player.current) {
       player.current.onerror = null;
       player.current.onended = null;
+      player.current.onplaying = null;
+      player.current.onloadedmetadata = null;
       player.current.pause();
       player.current.removeAttribute("src");
       player.current.load();
@@ -68,14 +85,31 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
       const audio = activityAudioPlayer();
       player.current = audio;
       let done = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const finish = (ok: boolean) => {
         if (done) return;
         done = true;
+        clearTimeout(timer);
         if (settle.current === stopResolve) settle.current = null;
         resolve(ok && current === version.current);
       };
       const stopResolve = () => finish(false);
       settle.current = stopResolve;
+      // Segurança: arquivo que não começa (rede travada) ou não termina
+      // não pode prender o botão "Próxima" — falha e cai para a voz do
+      // aparelho, que também tem o próprio prazo.
+      const failStuck = () => {
+        audio.pause();
+        finish(false);
+      };
+      timer = setTimeout(failStuck, AUDIO_START_TIMEOUT_MS);
+      audio.onplaying = () => {
+        clearTimeout(timer);
+        timer = setTimeout(
+          failStuck,
+          audioWaitMs(audio.duration, playbackRate),
+        );
+      };
       audio.onerror = () => finish(false);
       audio.onended = () => finish(true);
       audio.src = url;
@@ -99,14 +133,27 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
       utterance.volume = volume;
       utterance.rate = rate;
       let done = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const finish = (ok: boolean) => {
         if (done) return;
         done = true;
+        clearTimeout(timer);
         if (settle.current === stopResolve) settle.current = null;
         resolve(ok && current === version.current);
       };
       const stopResolve = () => finish(false);
       settle.current = stopResolve;
+      // Segurança igual à do arquivo: voz que não começa ou não termina
+      // libera a tela em vez de prender o botão "Próxima".
+      const failStuck = () => {
+        window.speechSynthesis.cancel();
+        finish(false);
+      };
+      timer = setTimeout(failStuck, TTS_START_TIMEOUT_MS);
+      utterance.onstart = () => {
+        clearTimeout(timer);
+        timer = setTimeout(failStuck, ttsWaitMs(text));
+      };
       utterance.onend = () => finish(true);
       utterance.onerror = () => finish(false);
       window.speechSynthesis.speak(utterance);
@@ -137,12 +184,19 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
   function speakSequence(parts: SpeakPart[]) {
     stop();
     setAudioError(null);
-    if (!sound) return;
+    if (!sound || parts.length === 0) return;
     const current = version.current;
+    setSpeaking(true);
     void (async () => {
-      for (const part of parts) {
-        if (current !== version.current) return;
-        await speakPart(part, current);
+      try {
+        for (const part of parts) {
+          if (current !== version.current) return;
+          await speakPart(part, current);
+        }
+      } finally {
+        // Só a narração vigente libera o botão; uma nova já assumiu o
+        // estado (e o stop() dela também desliga antes de religar).
+        if (current === version.current) setSpeaking(false);
       }
     })();
   }
@@ -178,6 +232,7 @@ export function useActivityAudio(sound: boolean, volume = 1, rate = 0.8) {
     speakWord,
     speakSequence,
     audioError,
+    speaking,
     stop,
   };
 }

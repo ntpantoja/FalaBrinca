@@ -25,6 +25,7 @@ export function DiscoveryFrame({
   children,
   onExit,
   complete,
+  nextDisabled,
   onNext,
   paused,
   onPaused,
@@ -38,6 +39,8 @@ export function DiscoveryFrame({
   children: ReactNode;
   onExit: () => void;
   complete: boolean;
+  /** Narração ainda tocando: "Próxima" espera a voz terminar. */
+  nextDisabled?: boolean;
   onNext: () => void;
   paused: boolean;
   onPaused: (value: boolean) => void;
@@ -87,7 +90,7 @@ export function DiscoveryFrame({
       </p>
       <button
         className="kids-action learned-action"
-        disabled={!complete || paused}
+        disabled={!complete || paused || nextDisabled}
         aria-label={
           step === count - 1
             ? (finishLabel ?? "Ganhar minhas estrelas")

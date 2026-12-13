@@ -56,8 +56,14 @@ export function WordPractice({
   const advancing = useRef(false);
   const round = content.rounds[step];
   const target = round.choices.find((c) => c.name === round.answer)!;
-  const { speakInstruction, speakWord, speakSequence, audioError, stop } =
-    useActivityAudio(sound, settings.volume, settings.rate);
+  const {
+    speakInstruction,
+    speakWord,
+    speakSequence,
+    audioError,
+    speaking,
+    stop,
+  } = useActivityAudio(sound, settings.volume, settings.rate);
   useEffect(() => {
     speakWord(target.audio_url, round.answer, audioPhrases.wordInstruction);
     return stop;
@@ -175,6 +181,7 @@ export function WordPractice({
         <button
           className={`word-mic ${myTurn ? "my-turn" : ""}`}
           aria-label="Minha vez de repetir, sem gravação"
+          disabled={speaking}
           onClick={() => {
             setMyTurn(true);
             speakSequence([
@@ -197,7 +204,7 @@ export function WordPractice({
       </p>
       <button
         className={`kids-action learned-action${stage === "retry" ? " retry-action" : ""}`}
-        disabled={stage !== "success"}
+        disabled={stage !== "success" || speaking}
         aria-label={finishLabel ?? "Pratiquei esta palavra!"}
         onClick={done}
       >

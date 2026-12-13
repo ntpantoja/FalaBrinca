@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Mic, Pause, Play, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Mic,
+  Pause,
+  Play,
+  RotateCcw,
+} from "lucide-react";
 import type { Adventure, ActivityContent, Choice } from "../lib/catalog";
 import { useActivityAudio } from "../lib/use-activity-audio";
 import { audioPhrases, sequenceMarker } from "../lib/audio-phrases";
@@ -68,7 +76,7 @@ export function SequenceActivity({
   const [paused, setPaused] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const finished = useRef(false);
-  const { speakInstruction, speakSequence, audioError, stop } =
+  const { speakInstruction, speakSequence, audioError, speaking, stop } =
     useActivityAudio(sound, voiceSettings.volume, voiceSettings.rate);
   useEffect(() => {
     speakInstruction(round.prompt);
@@ -209,7 +217,7 @@ export function SequenceActivity({
             <button
               key={choice.name}
               aria-label={choice.name}
-              disabled={paused}
+              disabled={paused || speaking}
               onClick={() => select(choice)}
               className={`sequence-card${wrongName === choice.name ? " wrong" : ""}`}
             >
@@ -223,6 +231,7 @@ export function SequenceActivity({
         <button
           className={`word-mic ${myTurn ? "my-turn" : ""}`}
           aria-label="Minha vez de falar, sem gravação"
+          disabled={speaking}
           onClick={() => {
             setMyTurn(true);
             speakInstruction(
@@ -238,6 +247,7 @@ export function SequenceActivity({
           <button
             className="sequence-replay"
             aria-label="Ouvir a história de novo"
+            disabled={speaking}
             onClick={replayStory}
           >
             <RotateCcw size={22} /> Ouvir de novo
@@ -254,7 +264,7 @@ export function SequenceActivity({
       </p>
       <button
         className="kids-action learned-action"
-        disabled={stage !== "done"}
+        disabled={stage !== "done" || speaking}
         aria-label={finishLabel ?? "Ganhar minha estrela"}
         onClick={finish}
       >

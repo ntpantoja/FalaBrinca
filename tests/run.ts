@@ -13,3 +13,4 @@ import "./generated-audio.test.ts";
 import "./generated-images.test.ts";
 import "./compat.test.ts";
 import "./brand.test.ts";
+import "./narration-gate.test.ts";
