@@ -117,3 +117,25 @@ test("sequência valida com etapas e frases; sem frase de etapa, rejeita", () =>
     null,
   );
 });
+
+test("ligar as figuras valida com 3 pares e frases; sem frase, rejeita", () => {
+  const matching = catalog.find((a) => a.kind === "matching")!;
+  const value = validateActivity({
+    ...matching,
+    published: true,
+    content: { id: matching.id, rounds: allContent[matching.id].rounds },
+  });
+  assert.ok(value);
+  assert.equal(value.kind, "matching");
+  assert.equal(value.content.rounds[0].matchPairs?.length, 3);
+  const semFrase = structuredClone(allContent[matching.id].rounds);
+  semFrase[0].matchPairs![0].phrase = "";
+  assert.equal(
+    validateActivity({
+      ...matching,
+      published: true,
+      content: { id: matching.id, rounds: semFrase },
+    }),
+    null,
+  );
+});

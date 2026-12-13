@@ -6,7 +6,8 @@ export type ActivityKind =
   | "puzzle"
   | "memory"
   | "scene"
-  | "sequence";
+  | "sequence"
+  | "matching";
 export type Adventure = {
   id: string;
   title: string;
@@ -345,6 +346,7 @@ export const kindLabels: Record<ActivityKind, string> = {
   sentence: "Montar frases",
   scene: "Cenas",
   sequence: "Sequências",
+  matching: "Ligar as figuras",
 };
 export type Choice = {
   name: string;
@@ -352,6 +354,7 @@ export type Choice = {
   image_url?: string;
   audio_url?: string;
 };
+export type MatchPair = { from: Choice; to: Choice; phrase: string };
 export type Round = {
   prompt: string;
   hint: string;
@@ -368,6 +371,11 @@ export type Round = {
    * `sequence` (primeiro → depois → por último).
    */
   stepPhrases?: string[];
+  /**
+   * Ligar as figuras: pares figura → destino com a frase de relação
+   * falada ao acertar ("A abelha faz o mel!").
+   */
+  matchPairs?: MatchPair[];
   words?: string[];
   options?: string[];
 };
@@ -646,4 +654,48 @@ catalog.push(
     difficulty: "beginner",
     minutes: 3,
   },
+);
+
+// Ligar as figuras (pedido do Neto, 13/12/2026): associação semântica —
+// a criança liga cada figura ao seu destino (abelha → mel, peixe → rio)
+// e ouve a frase de relação.
+catalog.push(
+  ...(
+    [
+      [
+        "ligar-animais-1",
+        "Ligar: abelha, peixe e vaca",
+        "🐝",
+        "butter",
+        "animals",
+      ],
+      [
+        "ligar-animais-2",
+        "Ligar: galinha, coelho e pássaro",
+        "🐔",
+        "peach",
+        "animals",
+      ],
+      [
+        "ligar-animais-3",
+        "Ligar: macaco, borboleta e sapo",
+        "🐵",
+        "mint",
+        "animals",
+      ],
+      ["ligar-objetos", "Ligar: escova, chave e bola", "🪥", "sky", "objects"],
+      ["ligar-natureza", "Ligar: chuva, sol e lua", "🌧️", "lavender", "nature"],
+      ["ligar-alimentos", "Ligar: pão, ovo e leite", "🍞", "peach", "foods"],
+    ] as const
+  ).map(([id, title, emoji, color, category]) => ({
+    id,
+    title,
+    description: "Toque numa figura e depois no lugar dela.",
+    emoji,
+    color,
+    kind: "matching" as const,
+    category,
+    difficulty: "beginner" as const,
+    minutes: 3,
+  })),
 );

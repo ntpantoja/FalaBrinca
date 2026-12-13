@@ -4,13 +4,14 @@ import { catalog } from "../lib/catalog";
 import { allContent } from "../lib/activity-content";
 import { sequencePictures } from "../lib/pictures";
 import { parseProfile } from "../lib/profile";
-test("162 atividades distintas e 486 rodadas completas, por categoria e dificuldade", () => {
-  assert.equal(catalog.length, 162);
-  assert.equal(new Set(catalog.map((a) => a.id)).size, 162);
+test("168 atividades distintas e 492 rodadas completas, por categoria e dificuldade", () => {
+  assert.equal(catalog.length, 168);
+  assert.equal(new Set(catalog.map((a) => a.id)).size, 168);
   assert.equal(catalog.filter((a) => a.kind === "sentence").length, 21);
-  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 130);
+  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 136);
   assert.equal(catalog.filter((a) => a.kind === "scene").length, 12);
   assert.equal(catalog.filter((a) => a.kind === "sequence").length, 6);
+  assert.equal(catalog.filter((a) => a.kind === "matching").length, 6);
   for (const category of [
     "animals",
     "objects",
@@ -42,7 +43,7 @@ test("162 atividades distintas e 486 rodadas completas, por categoria e dificuld
     );
   assert.equal(
     catalog.reduce((n, a) => n + allContent[a.id].rounds.length, 0),
-    486,
+    492,
   );
   for (const activity of catalog) {
     const content = allContent[activity.id];
@@ -50,7 +51,11 @@ test("162 atividades distintas e 486 rodadas completas, por categoria e dificuld
     // Cenas têm 4 perguntas; sequências, 1 historinha; o resto, 3 rodadas.
     assert.equal(
       content.rounds.length,
-      activity.kind === "scene" ? 4 : activity.kind === "sequence" ? 1 : 3,
+      activity.kind === "scene"
+        ? 4
+        : activity.kind === "sequence" || activity.kind === "matching"
+          ? 1
+          : 3,
     );
     for (const round of content.rounds) {
       assert.ok(round.prompt);
@@ -80,6 +85,18 @@ test("162 atividades distintas e 486 rodadas completas, por categoria e dificuld
           assert.ok(step.image_url?.endsWith(`/${activity.id}-${i + 1}.webp`));
           assert.ok(round.stepPhrases![i].length >= 8);
         }
+      } else if (activity.kind === "matching") {
+        assert.equal(round.matchPairs?.length, 3);
+        assert.equal(
+          new Set(round.matchPairs!.map((pair) => pair.from.name)).size,
+          3,
+        );
+        assert.equal(
+          new Set(round.matchPairs!.map((pair) => pair.to.name)).size,
+          3,
+        );
+        for (const pair of round.matchPairs!)
+          assert.ok(pair.phrase.length >= 8, pair.phrase);
       } else if (activity.kind === "puzzle") {
         assert.equal(round.choices.length, 1);
         assert.equal(round.choices[0].name, round.answer);

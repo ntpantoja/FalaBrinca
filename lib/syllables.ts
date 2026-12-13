@@ -302,6 +302,16 @@ export const syllables: Record<string, string[]> = {
   VIOLÃO: ["vi", "o", "lão"],
   VULCÃO: ["vul", "cão"],
   ZEBRA: ["ze", "bra"],
+  // Ligar as figuras (13/12/2026)
+  DENTES: ["den", "tes"],
+  FRIGIDEIRA: ["fri", "gi", "dei", "ra"],
+  GOL: ["gol"],
+  LAGOA: ["la", "go", "a"],
+  MANTEIGA: ["man", "tei", "ga"],
+  MEL: ["mel"],
+  NINHO: ["ni", "nho"],
+  PÁSSARO: ["pás", "sa", "ro"],
+  RIO: ["ri", "o"],
 };
 
 /**
@@ -319,6 +329,7 @@ const spokenOverrides: Record<string, string> = {
   PRETO: "A cor é preto. Pre... to. Preto!",
   UVA: "A fruta é uva. U... va. Uva!",
   TULIPA: "A flor é tulipa. Tu... li... pa. Tulipa!",
+  PÁSSARO: "O pássaro voa. Pás... sa... ro. Pássaro!",
 };
 
 /** "MAÇÃ" -> "Maçã. Ma... çã. Maçã!"; monossílabo -> "Sol... sol!". */

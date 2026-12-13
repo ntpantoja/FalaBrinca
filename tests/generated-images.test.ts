@@ -24,6 +24,8 @@ test("toda figura do conteúdo tem ilustração gerada no Storage", () => {
       const choices = [...round.choices];
       if (round.words) choices.push(...sequencePictures(round.words));
       if (round.sequence) choices.push(...round.sequence);
+      if (round.matchPairs)
+        for (const pair of round.matchPairs) choices.push(pair.from, pair.to);
       for (const choice of choices) words.add(normalizeImageWord(choice.name));
     }
   assert.ok(words.size > 300);
@@ -37,7 +39,7 @@ test("toda figura do conteúdo tem ilustração gerada no Storage", () => {
 test("cenas, categorias e formatos têm ilustração no Storage", () => {
   assert.equal(Object.keys(sceneImages).length, 12);
   assert.equal(Object.keys(categoryImages).length, 8);
-  assert.equal(Object.keys(formatImages).length, 5);
+  assert.equal(Object.keys(formatImages).length, 6);
   for (const url of [
     ...Object.values(sceneImages),
     ...Object.values(categoryImages),
@@ -85,4 +87,5 @@ test("atividades separadas por tipo: quebra-cabeça e memória fora das palavras
   assert.equal(activityGroup("memory"), "memory");
   assert.equal(activityGroup("scene"), "scene");
   assert.equal(activityGroup("sequence"), "sequence");
+  assert.equal(activityGroup("matching"), "matching");
 });

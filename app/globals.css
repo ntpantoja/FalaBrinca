@@ -5192,3 +5192,64 @@ body {
   .sequence-card { min-height: 128px; }
   .sequence-card .activity-image { height: 64px; }
 }
+
+/* Ligar as figuras: figura → destino com linha colorida do par. */
+.type-matching { border-color: #b9e3c6; background: #eafaf0; }
+.matching-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(56px, 14vw, 120px);
+  margin-bottom: 16px;
+}
+.matching-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.matching-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.matching-card {
+  position: relative;
+  min-height: 128px;
+  border: 3px solid #e1e6f2;
+  border-radius: 22px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  color: var(--kids-ink);
+  touch-action: manipulation;
+}
+.matching-card:active { transform: scale(0.97); }
+.matching-card.selected { background: #fff7e8; transform: scale(1.03); }
+.matching-card.linked { background: #f2fbf5; opacity: 1; }
+.matching-card:disabled { opacity: 1; }
+.matching-card .activity-image {
+  width: 100%;
+  height: 76px;
+  object-fit: contain;
+}
+.matching-card > span:not(.word-success-check) { font-size: 52px; line-height: 1.1; }
+.matching-card small {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+  line-height: 1.25;
+}
+.matching-card.wrong { animation: sequence-shake 0.45s ease; border-color: #f2b8b5; }
+@media (max-width: 520px) {
+  .matching-card { min-height: 112px; }
+  .matching-card .activity-image { height: 62px; }
+  .matching-card small { font-size: 12px; }
+}

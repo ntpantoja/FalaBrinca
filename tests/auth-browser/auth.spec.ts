@@ -260,11 +260,13 @@ for (const activity of catalog)
             ? "Cenas"
             : activity.kind === "sequence"
               ? "Sequências"
-              : activity.kind === "puzzle"
-                ? "Quebra-cabeças"
-                : activity.kind === "memory"
-                  ? "Jogos de memória"
-                  : "Palavras e frases",
+              : activity.kind === "matching"
+                ? "Ligar as figuras"
+                : activity.kind === "puzzle"
+                  ? "Quebra-cabeças"
+                  : activity.kind === "memory"
+                    ? "Jogos de memória"
+                    : "Palavras e frases",
         exact: true,
       })
       .click();
@@ -284,7 +286,9 @@ for (const activity of catalog)
                 ? ".scene-card"
                 : activity.kind === "sequence"
                   ? ".sequence-slots"
-                  : ".picture-prompt",
+                  : activity.kind === "matching"
+                    ? ".matching-board"
+                    : ".picture-prompt",
       )
       .waitFor();
     for (const [index, round] of content[activity.id].rounds.entries()) {
@@ -313,6 +317,16 @@ for (const activity of catalog)
           await cards.nth(0).click();
           await cards.nth(1).click();
         }
+      } else if (activity.kind === "matching") {
+        // Toca na figura e depois no destino de cada par.
+        for (const pair of round.matchPairs!) {
+          await page
+            .getByRole("button", { name: pair.from.name, exact: true })
+            .click();
+          await page
+            .getByRole("button", { name: pair.to.name, exact: true })
+            .click();
+        }
       } else if (activity.kind === "sequence") {
         // Toca nas etapas na ordem da história.
         for (const step of round.sequence!)
@@ -333,7 +347,9 @@ for (const activity of catalog)
           name:
             activity.kind === "figures"
               ? "Pratiquei esta palavra!"
-              : activity.kind === "scene" || activity.kind === "sequence"
+              : activity.kind === "scene" ||
+                  activity.kind === "sequence" ||
+                  activity.kind === "matching"
                 ? index === content[activity.id].rounds.length - 1
                   ? "Ganhar minha estrela"
                   : "Próxima pergunta"
@@ -345,7 +361,11 @@ for (const activity of catalog)
     }
     await expect(page.locator(".reward-stars")).toContainText(
       // Regra única (PR-3): 1 estrela por rodada; na cena, 1 pela cena toda.
-      activity.kind === "scene" || activity.kind === "sequence" ? "+1" : "+3",
+      activity.kind === "scene" ||
+        activity.kind === "sequence" ||
+        activity.kind === "matching"
+        ? "+1"
+        : "+3",
     );
     await expect
       .poll(() =>

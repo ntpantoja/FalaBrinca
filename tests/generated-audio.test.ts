@@ -33,10 +33,16 @@ test("toda palavra falada do catálogo tem sílaba e áudio gerado", () => {
   for (const [id, content] of Object.entries(allContent)) {
     for (const round of content.rounds) {
       for (const choice of round.choices) words.add(choice.name);
+      if (round.matchPairs)
+        for (const pair of round.matchPairs) {
+          words.add(pair.from.name);
+          words.add(pair.to.name);
+        }
       // Sequência fala frases de etapa, não a palavra-resposta.
       if (
         kindById.get(id) !== "sentence" &&
-        kindById.get(id) !== "sequence"
+        kindById.get(id) !== "sequence" &&
+        kindById.get(id) !== "matching"
       )
         words.add(round.answer);
     }
@@ -89,8 +95,18 @@ test("auditoria silábica: sílabas remontam a palavra (dígrafos intactos)", ()
     if (word === "SKATE") continue; // grafia inglesa, pronúncia pt-BR
     const joined = parts.join("");
     const expected = word.toLowerCase().replace(/[\s-]/g, "");
-    assert.equal(joined, expected, `separação errada: ${word} -> ${parts.join("-")}`);
+    assert.equal(
+      joined,
+      expected,
+      `separação errada: ${word} -> ${parts.join("-")}`,
+    );
   }
   assert.deepEqual(syllables["MAÇÃ"], ["ma", "çã"]);
-  assert.deepEqual(syllables["MAÇÃ VERMELHA"], ["ma", "çã", "ver", "me", "lha"]);
+  assert.deepEqual(syllables["MAÇÃ VERMELHA"], [
+    "ma",
+    "çã",
+    "ver",
+    "me",
+    "lha",
+  ]);
 });
