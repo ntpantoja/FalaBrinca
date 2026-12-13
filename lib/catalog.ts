@@ -583,3 +583,67 @@ catalog.push(
     minutes: 3,
   },
 );
+
+// Frases básicas do dia a dia (pedido do Neto, 13/12/2026): pedidos
+// funcionais "Eu quero ___" / "Mamãe, eu quero ___" para a criança
+// montar tocando nas cartinhas na ordem, ouvindo cada palavra e a
+// frase inteira. Kind "sentence" em dificuldade beginner para entrar
+// cedo na trilha de Palavras e frases (frase funcional não espera o
+// nível avançado).
+catalog.push(
+  {
+    id: "frases-eu-quero-comer",
+    title: "Eu quero comer",
+    description: "Monte pedidos da hora de comer: eu quero água, feijão, leite.",
+    emoji: "🥣",
+    color: "butter",
+    kind: "sentence",
+    category: "foods",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "frases-eu-quero-lanche",
+    title: "Eu quero lanche",
+    description: "Monte pedidos de lanche: eu quero banana, maçã, pão.",
+    emoji: "🍌",
+    color: "peach",
+    kind: "sentence",
+    category: "foods",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "frases-eu-quero-fazer",
+    title: "Eu quero fazer",
+    description: "Monte pedidos do dia a dia: eu quero comer, jantar, brincar.",
+    emoji: "🙋",
+    color: "sky",
+    kind: "sentence",
+    category: "actions",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "frases-eu-quero-cuidar",
+    title: "Eu quero cuidar de mim",
+    description: "Monte pedidos de cuidado: eu quero banho, dormir, banheiro.",
+    emoji: "🛁",
+    color: "mint",
+    kind: "sentence",
+    category: "actions",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "frases-mamae-eu-quero",
+    title: "Mamãe, eu quero",
+    description: "Chame a mamãe e monte o pedido: água, colo, ajuda.",
+    emoji: "👩",
+    color: "lavender",
+    kind: "sentence",
+    category: "actions",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+);

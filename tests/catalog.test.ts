@@ -4,11 +4,11 @@ import { catalog } from "../lib/catalog";
 import { allContent } from "../lib/activity-content";
 import { sequencePictures } from "../lib/pictures";
 import { parseProfile } from "../lib/profile";
-test("157 atividades distintas e 471 rodadas completas, por categoria e dificuldade", () => {
-  assert.equal(catalog.length, 157);
-  assert.equal(new Set(catalog.map((a) => a.id)).size, 157);
-  assert.equal(catalog.filter((a) => a.kind === "sentence").length, 16);
-  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 125);
+test("162 atividades distintas e 486 rodadas completas, por categoria e dificuldade", () => {
+  assert.equal(catalog.length, 162);
+  assert.equal(new Set(catalog.map((a) => a.id)).size, 162);
+  assert.equal(catalog.filter((a) => a.kind === "sentence").length, 21);
+  assert.equal(catalog.filter((a) => a.difficulty === "beginner").length, 130);
   assert.equal(catalog.filter((a) => a.kind === "scene").length, 12);
   assert.equal(catalog.filter((a) => a.kind === "sequence").length, 6);
   for (const category of [
@@ -42,7 +42,7 @@ test("157 atividades distintas e 471 rodadas completas, por categoria e dificuld
     );
   assert.equal(
     catalog.reduce((n, a) => n + allContent[a.id].rounds.length, 0),
-    471,
+    486,
   );
   for (const activity of catalog) {
     const content = allContent[activity.id];
@@ -117,4 +117,34 @@ test("perfil valida nomes, limites e autorização do responsável", () => {
     { guardian_name: "Ana", child_first_name: "a".repeat(41), consent: true },
   ])
     assert.equal(parseProfile(input), null);
+});
+
+test("frases do dia a dia: pedidos funcionais em nível iniciante", () => {
+  const ids = [
+    "frases-eu-quero-comer",
+    "frases-eu-quero-lanche",
+    "frases-eu-quero-fazer",
+    "frases-eu-quero-cuidar",
+    "frases-mamae-eu-quero",
+  ];
+  const answers: string[] = [];
+  for (const id of ids) {
+    const activity = catalog.find((a) => a.id === id)!;
+    assert.ok(activity, id);
+    assert.equal(activity.kind, "sentence");
+    assert.equal(activity.difficulty, "beginner");
+    for (const round of allContent[id].rounds) {
+      assert.ok(round.words && round.words.length >= 3, id);
+      answers.push(round.answer);
+    }
+  }
+  // Pedidos citados pelo Neto estão no conteúdo.
+  for (const expected of [
+    "EU QUERO ÁGUA",
+    "MAMÃE EU QUERO ÁGUA",
+    "EU QUERO FEIJÃO",
+    "EU QUERO COMER",
+    "EU QUERO JANTAR",
+  ])
+    assert.ok(answers.includes(expected), expected);
 });

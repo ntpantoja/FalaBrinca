@@ -67,11 +67,16 @@ export function validateActivity(input: unknown): ManagedActivity | null {
     typeof a.published !== "boolean"
   )
     return null;
+  // Kind explícito vale em qualquer dificuldade: frases funcionais
+  // ("Eu quero água") são sentence beginner para entrar cedo na trilha.
   const kind =
     a.kind === "puzzle" ||
     a.kind === "memory" ||
     a.kind === "scene" ||
-    a.kind === "sequence"
+    a.kind === "sequence" ||
+    a.kind === "figures" ||
+    a.kind === "association" ||
+    a.kind === "sentence"
       ? a.kind
       : a.difficulty === "beginner"
         ? "figures"

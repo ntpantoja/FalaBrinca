@@ -137,7 +137,8 @@ export default function Admin() {
       editor.kind === "puzzle" ||
       editor.kind === "memory" ||
       editor.kind === "scene" ||
-      editor.kind === "sequence"
+      editor.kind === "sequence" ||
+      editor.kind === "sentence"
     ) {
       setEditor({ ...editor, difficulty: value });
       return;

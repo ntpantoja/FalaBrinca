@@ -33,7 +33,7 @@ test("editor valida todas as atividades importadas e remove campos de permissão
 test("editor rejeita categorias, níveis, imagens inseguras e respostas ambíguas", () => {
   for (const changed of [
     { category: "admin" },
-    { difficulty: "beginner", kind: "sentence" },
+    { difficulty: "beginner", kind: "admin" },
     { id: "../admin" },
     { published: "true" },
     { content: { id: "x", rounds: [] } },

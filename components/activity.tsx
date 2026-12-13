@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import type { ActivityContent, Adventure, Choice } from "../lib/catalog";
 import { sequencePictures } from "../lib/pictures";
 import { useActivityAudio } from "../lib/use-activity-audio";
-import { audioPhrases, sentencePhrase } from "../lib/audio-phrases";
+import { audioPhrases, sentencePhrase, wordPhrase } from "../lib/audio-phrases";
 import { Picture } from "./picture";
+import { Mic } from "lucide-react";
 export function Activity({
   adventure,
   content,
@@ -62,9 +63,9 @@ export function Activity({
   useEffect(() => {
     if (sentence)
       speakSequence([
-        { text: audioPhrases.storyIntro },
+        { text: audioPhrases.sentenceIntro },
         { text: sentencePhrase(round.answer) },
-        { text: audioPhrases.storyOrder },
+        { text: audioPhrases.sentenceOrder },
       ]);
     else if (adventure.difficulty === "beginner")
       speakWord(targetAudio, round.answer, audioPhrases.repeatWithMe);
@@ -93,12 +94,16 @@ export function Activity({
         setCorrect(true);
         // A palavra conta como praticada na primeira seleção correta.
         onWordPracticed?.(targetChoice);
-        setFeedback("História montada.");
-        // Sem elogio: repete a frase montada.
-        speakInstruction(sentencePhrase(round.answer));
+        setFeedback("Frase montada.");
+        // Sem elogio: frase inteira narrada para ouvir e repetir.
+        speakSequence([
+          { text: sentencePhrase(round.answer) },
+          { text: audioPhrases.yourTurn },
+        ]);
       } else {
-        setFeedback("Qual figura vem agora?");
-        speakInstruction(audioPhrases.whichFigureNext);
+        // Cada toque fala a palavra escolhida ("Eu." "Quero." ...).
+        setFeedback("Qual palavra vem agora?");
+        speakInstruction(wordPhrase(name));
       }
     } else if (name === round.answer) {
       setCorrect(true);
@@ -231,7 +236,7 @@ export function Activity({
             <button
               key={choice.name}
               aria-label={sentence ? choice.name.split(":").pop() : choice.name}
-              disabled={correct || words.includes(choice.name) || paused}
+              disabled={correct || words.includes(choice.name) || paused || speaking}
               onClick={() => choose(choice.name)}
               className={
                 (correct && !sentence && choice.name === round.answer) ||
@@ -276,6 +281,21 @@ export function Activity({
             }}
           >
             ↺
+          </button>
+        )}
+        {sentence && correct && (
+          <button
+            className="round-tool"
+            aria-label="Agora é sua vez de falar a frase"
+            disabled={speaking}
+            onClick={() =>
+              speakSequence([
+                { text: audioPhrases.yourTurn },
+                { text: sentencePhrase(round.answer) },
+              ])
+            }
+          >
+            <Mic size={28} />
           </button>
         )}
         {correct && (
