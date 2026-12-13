@@ -19,7 +19,7 @@ button:disabled {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 3px solid #dba94e;
+  outline: 3px solid #ffc61a;
   outline-offset: 4px;
 }
 main {
@@ -39,9 +39,22 @@ a {
   padding: 0;
   letter-spacing: -1px;
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Logo oficial ao lado do nome em todos os cabeçalhos. */
+.brand::before {
+  content: "";
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: url("https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/brand/logo-256.webp")
+    center / cover no-repeat;
 }
 .brand-light {
-  color: #83a16b;
+  color: #ff8fb5;
 }
 .adult-link {
   background: white;
@@ -103,16 +116,16 @@ p {
   padding: 18px 24px;
   font-size: 16px;
   font-weight: 700;
-  box-shadow: 0 4px 0 #1e523d;
+  box-shadow: 0 4px 0 #9c0e44;
   margin: 16px 0;
   min-height: 54px;
   text-decoration: none;
 }
 .primary:hover:not(:disabled) {
-  background: #205b43;
+  background: #b81150;
 }
 .primary:disabled {
-  background: #8c9b83;
+  background: #d8a7b8;
   box-shadow: none;
 }
 .secondary {
@@ -340,10 +353,10 @@ p {
 
 /* Uma biblioteca visual para quem ainda não lê. */
 :root {
-  --green: #276b50;
-  --ink: #283f36;
+  --green: #d6135c; /* cor principal da marca (rosa da logo); nome mantido por compatibilidade */
+  --ink: #3a2430;
   --muted: #7a8780;
-  --cream: #f7f9f6;
+  --cream: #fff7f9;
 }
 body {
   background: var(--cream);
@@ -3086,7 +3099,7 @@ button:not(:disabled):active {
 }
 /* Fluxo e painéis visuais inspirados nas referências. */
 :root {
-  --kids-purple: #8050e3;
+  --kids-purple: #e91e63; /* rosa da marca; nome mantido por compatibilidade */
   --kids-teal: #4bc5b8;
   --kids-gold: #fac64c;
   --kids-ink: #20345a;
@@ -3111,9 +3124,15 @@ body {
 }
 .kids-brand .butterfly {
   display: block;
-  font-size: 58px;
-  line-height: 1.2;
-  margin-bottom: 10px;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 10px;
+  border-radius: 22px;
+  font-size: 0;
+  color: transparent;
+  background: url("https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/brand/logo-256.webp")
+    center / cover no-repeat;
+  box-shadow: 0 6px 16px #ff207433;
 }
 .kids-brand h1 {
   font-size: 33px;
@@ -3218,7 +3237,7 @@ body {
   color: white;
 }
 .purple-action:hover:not(:disabled) {
-  background: #7442d7;
+  background: #c2185b;
 }
 .teal-action {
   background: var(--kids-teal);
@@ -3256,7 +3275,7 @@ body {
 .kids-feedback {
   font-size: 12px;
   line-height: 1.7;
-  color: #7d6aaa;
+  color: #b04a72;
   min-height: 0;
   text-align: center;
 }
@@ -4137,6 +4156,10 @@ body {
   display: block;
   font-size: 48px;
 }
+.auth-entry-brand .brand-logo {
+  margin: 0 auto;
+  box-shadow: 0 8px 20px #ff207433;
+}
 .auth-entry-brand h1 {
   font-size: 32px;
   letter-spacing: -0.7px;
@@ -4166,8 +4189,8 @@ body {
   border-radius: 20px;
 }
 .entry-steps .current {
-  background: #efe8fc;
-  color: #8653df;
+  background: #ffe3ee;
+  color: #d6135c;
   font-weight: 700;
 }
 .entry-steps .done {
@@ -4812,11 +4835,11 @@ body {
 .plan-options { border: 0; padding: 0; margin: 20px 0; display: grid; gap: 12px; min-width: 0; }
 .plan-options legend { font-weight: 700; margin-bottom: 12px; }
 .plan-option { display: flex; align-items: flex-start; gap: 10px; padding: 15px; border: 2px solid #e1e6f2; border-radius: 16px; cursor: pointer; }
-.plan-option.selected { border-color: #8050e3; background: #f6f1ff; }
+.plan-option.selected { border-color: #e91e63; background: #fff0f5; }
 .plan-option.recommended { border-color: #b79bf0; }
-.plan-option.recommended.selected { border-color: #8050e3; background: #f6f1ff; box-shadow: 0 0 0 2px #e6dbff; }
-.plan-badge { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #8050e3; border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
-.plan-option input { width: auto; margin-top: 4px; flex-shrink: 0; accent-color: #8050e3; }
+.plan-option.recommended.selected { border-color: #e91e63; background: #fff0f5; box-shadow: 0 0 0 2px #ffd3e2; }
+.plan-badge { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #e91e63; border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+.plan-option input { width: auto; margin-top: 4px; flex-shrink: 0; accent-color: #e91e63; }
 .plan-option small { display: block; line-height: 1.6; margin-top: 6px; }
 .commercial-page { max-width: 720px; margin: 0 auto; padding: 24px 18px 60px; color: #24394a; }
 .commercial-page > .kids-card { padding: 24px; margin: 25px 0; }
@@ -4840,8 +4863,8 @@ body {
 
 .master-shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 26px 0 32px; }
 .master-shortcuts > a { display: flex; align-items: center; gap: 16px; padding: 22px; text-decoration: none; color: #24394a; transition: border-color .2s, transform .2s; }
-.master-shortcuts > a:hover { border-color: #8050e3; transform: translateY(-2px); }
-.master-shortcuts > a:focus-visible { outline: 3px solid #8050e3; outline-offset: 3px; }
+.master-shortcuts > a:hover { border-color: #e91e63; transform: translateY(-2px); }
+.master-shortcuts > a:focus-visible { outline: 3px solid #e91e63; outline-offset: 3px; }
 .master-shortcuts > a > span { font-size: 32px; flex-shrink: 0; }
 .master-shortcuts h2 { margin: 0 0 6px; font-size: 18px; }
 .master-shortcuts p { margin: 0; font-size: 14px; }
@@ -4850,7 +4873,7 @@ body {
 
 .activity-formats { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
 .activity-formats button { border:1px solid #e1e6f2; background:white; color:#354768; border-radius:16px; padding:10px 13px; font-size:13px; }
-.activity-formats button[aria-pressed=true] { background:#8050e3; color:white; border-color:#8050e3; }
+.activity-formats button[aria-pressed=true] { background:#e91e63; color:white; border-color:#e91e63; }
 .discovery-game { max-width:500px; margin:0 auto; }
 .discovery-game .learned-action { position:sticky; bottom:12px; z-index:5; box-shadow:0 6px 18px #23314d2e; }
 .discovery-game h1 { font-size:20px; }
@@ -4874,15 +4897,15 @@ body {
 .puzzle-slot-hint { color:#c6b7e5; font-size:45px; }
 .puzzle-tray { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; width:min(100%,420px); margin:0 auto; }
 .puzzle-piece { position:relative; aspect-ratio:1; overflow:hidden; background:white; padding:0; border:3px solid #e1e6f2; border-radius:14px; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; }
-.puzzle-piece.selected { border-color:#8050e3; box-shadow:0 0 0 3px #8050e326; }
+.puzzle-piece.selected { border-color:#e91e63; box-shadow:0 0 0 3px #e91e6326; }
 .puzzle-piece:disabled { color:#31b98d; opacity:.6; font-size:30px; cursor:default; }
 .puzzle-crop { display:block; position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .puzzle-whole { position:absolute; width:200%; height:200%; display:grid; place-items:center; }
 .puzzle-whole .activity-image { width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; user-select:none; -webkit-user-drag:none; }
 .puzzle-whole > span { font-size:180px; }
-.puzzle-drag-ghost { position:fixed; z-index:100; pointer-events:none; overflow:hidden; border:3px solid #8050e3; background:white; border-radius:12px; box-shadow:0 12px 25px #26355244; }
+.puzzle-drag-ghost { position:fixed; z-index:100; pointer-events:none; overflow:hidden; border:3px solid #e91e63; background:white; border-radius:12px; box-shadow:0 12px 25px #26355244; }
 .memory-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:8px auto; width:min(100%,460px,62dvh); }
-.memory-card { display:grid; place-items:center; padding:8px; aspect-ratio:1; min-width:0; border:3px solid #7143ce; border-radius:20px; background:linear-gradient(135deg,#a478ef,#8050e3); font-size:40px; box-shadow:0 5px 9px #26355215; }
+.memory-card { display:grid; place-items:center; padding:8px; aspect-ratio:1; min-width:0; border:3px solid #c2185b; border-radius:20px; background:linear-gradient(135deg,#ff5c93,#fe7040); font-size:40px; box-shadow:0 5px 9px #26355215; }
 .memory-card.open { background:white; border-color:#dbcdf4; }
 .memory-card.matched { border-color:#36bb93; background:#edfff5; opacity:1; }
 .memory-card .activity-image { width:100%; height:100%; max-height:130px; object-fit:contain; border-radius:12px; }

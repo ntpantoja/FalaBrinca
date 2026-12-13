@@ -13,6 +13,7 @@ import {
   type PlanId,
 } from "../../lib/plan";
 import { type FamilyProfile } from "../../lib/profile";
+import { BrandLogo } from "../../components/brand-logo";
 
 type Account = {
   active: boolean;
@@ -493,7 +494,7 @@ export default function AccountPage() {
   return (
     <main className="auth-entry">
       <header className="auth-entry-brand">
-        <span aria-hidden="true">🦋</span>
+        <BrandLogo size={88} className="brand-logo" />
         <h1>
           Fala<span>Brinca</span>
         </h1>
