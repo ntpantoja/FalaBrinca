@@ -11,7 +11,7 @@ import {
 import { spokenWordForm, syllables } from "../lib/syllables";
 
 test("palavra falada: inteiro, sílabas pausadas, inteiro de novo", () => {
-  assert.equal(spokenWordForm("MAÇÃ"), "Maçã. Ma... cã. Maçã!");
+  assert.equal(spokenWordForm("MAÇÃ"), "Maçã. Ma... çã. Maçã!");
   assert.equal(
     spokenWordForm("CACHORRO"),
     "Cachorro. Ca... chor... ro. Cachorro!",
@@ -79,4 +79,16 @@ test("normalização da chave do manifesto", () => {
     "qual figura vem agora",
   );
   assert.equal(generatedWordAudio("maçã"), generatedWordAudio("MAÇÃ"));
+});
+
+test("auditoria silábica: sílabas remontam a palavra (dígrafos intactos)", () => {
+  // Ex.: maçã é ma-çã, nunca ma-cã — a junção tem de reproduzir a grafia.
+  for (const [word, parts] of Object.entries(syllables)) {
+    if (word === "SKATE") continue; // grafia inglesa, pronúncia pt-BR
+    const joined = parts.join("");
+    const expected = word.toLowerCase().replace(/[\s-]/g, "");
+    assert.equal(joined, expected, `separação errada: ${word} -> ${parts.join("-")}`);
+  }
+  assert.deepEqual(syllables["MAÇÃ"], ["ma", "çã"]);
+  assert.deepEqual(syllables["MAÇÃ VERMELHA"], ["ma", "çã", "ver", "me", "lha"]);
 });

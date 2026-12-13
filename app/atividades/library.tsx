@@ -15,19 +15,15 @@ import {
   BarChart3,
   UsersRound,
   Settings,
-  Lock,
-  ArrowRight,
-  Heart,
   ShieldCheck,
-  Check,
 } from "lucide-react";
 import { Activity } from "../../components/activity";
 import { PuzzleActivity } from "../../components/puzzle-activity";
 import { MemoryActivity } from "../../components/memory-activity";
 import { SceneActivity } from "../../components/scene-activity";
 import { SequenceActivity } from "../../components/sequence-activity";
-import { kindLabels } from "../../lib/catalog";
 import { categoryImages, formatImages } from "../../lib/generated-images";
+import { generatedWordAudio } from "../../lib/generated-audio";
 import { WordPractice } from "../../components/word-practice";
 import {
   KidsHeader,
@@ -58,16 +54,6 @@ import {
   todayKey,
   wordKey,
 } from "../../lib/practice-progress";
-const icons: Record<Category, string> = {
-  animals: "🐾",
-  foods: "🍎",
-  colors: "🎨",
-  objects: "🧸",
-  emotions: "😊",
-  transports: "🚗",
-  actions: "🏃",
-  nature: "🌿",
-};
 const order: Category[] = [
   "animals",
   "foods",
@@ -101,7 +87,7 @@ export default function Library({
   role: string;
 }) {
   const [view, setView] = useState<
-    "home" | "categories" | "activities" | "progress" | "parents" | "settings"
+    "home" | "categories" | "progress" | "parents" | "settings"
   >("home");
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [ready, setReady] = useState(false);
@@ -127,6 +113,9 @@ export default function Library({
   // Token do carregamento em curso: sair/navegar invalida o start()
   // pendente, para o jogo não abrir depois que a criança já voltou.
   const startToken = useRef(0);
+  // Cache em memória do conteúdo já baixado: reentrar numa atividade é
+  // instantâneo, sem nova ida ao servidor.
+  const contentCache = useRef(new Map<string, Promise<ActivityContent>>());
   const gained = useRef(0);
   const progressRef = useRef(progress);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -315,29 +304,64 @@ export default function Library({
     setView(next);
     setMessage("");
   }
+  function fetchContent(adventure: LibraryAdventure) {
+    const cached = contentCache.current.get(adventure.id);
+    if (cached) return cached;
+    const request = (async (): Promise<ActivityContent> => {
+      const response = await authenticatedFetch(
+        `/api/activities/${adventure.id}`,
+      );
+      const data = await response.json();
+      if (response.status === 428) {
+        window.location.replace("/dispositivos");
+        throw new Error("Redirecionando…");
+      }
+      if (response.status === 401 || response.status === 403) {
+        window.location.replace("/conta?assinatura=necessaria");
+        throw new Error("Redirecionando…");
+      }
+      if (!response.ok) throw new Error(data.error);
+      if (!Array.isArray(data.rounds) || !data.rounds.length)
+        throw new Error("Essa atividade ainda não tem figuras disponíveis.");
+      return data as ActivityContent;
+    })();
+    contentCache.current.set(adventure.id, request);
+    // Falha não fica em cache: próxima tentativa busca de novo.
+    request.catch(() => {
+      if (contentCache.current.get(adventure.id) === request)
+        contentCache.current.delete(adventure.id);
+    });
+    return request;
+  }
+  // Pré-carrega imagens e áudios das rodadas para a troca de rodada não
+  // esperar rede (o service worker guarda no cache do aparelho).
+  function preloadAssets(content: ActivityContent) {
+    const images = new Set<string>();
+    const audios = new Set<string>();
+    for (const round of content.rounds) {
+      if (round.scene_image_url) images.add(round.scene_image_url);
+      for (const choice of [...round.choices, ...(round.sequence ?? [])]) {
+        if (choice.image_url?.startsWith("https://"))
+          images.add(choice.image_url);
+        const audio = generatedWordAudio(choice.name);
+        if (audio) audios.add(audio);
+      }
+    }
+    for (const src of images) {
+      const image = new Image();
+      image.src = src;
+    }
+    for (const src of audios) void fetch(src, { mode: "cors" }).catch(() => {});
+  }
   async function start({ adventure, roundIndex }: TrailItem) {
     if (progress.sound) unlockActivityAudio();
     const token = ++startToken.current;
     setBusy(true);
     setMessage("");
     try {
-      const response = await authenticatedFetch(
-        `/api/activities/${adventure.id}`,
-      );
-      const data = await response.json();
+      const data = await fetchContent(adventure);
       // A criança voltou/saiu enquanto carregava: não abre o jogo.
       if (token !== startToken.current) return;
-      if (response.status === 428) {
-        window.location.replace("/dispositivos");
-        return;
-      }
-      if (response.status === 401 || response.status === 403) {
-        window.location.replace("/conta?assinatura=necessaria");
-        return;
-      }
-      if (!response.ok) throw new Error(data.error);
-      if (!Array.isArray(data.rounds) || !data.rounds.length)
-        throw new Error("Essa atividade ainda não tem figuras disponíveis.");
       if (
         roundIndex !== undefined &&
         data.rounds.length !== adventure.roundCount
@@ -363,6 +387,7 @@ export default function Library({
         paused: false,
       };
       gained.current = 0;
+      preloadAssets(data);
       setGame({ adventure, roundIndex, content: { ...data, rounds } });
       setReward(null);
       setContinuation(null);
@@ -509,25 +534,36 @@ export default function Library({
     }
     setReward({ title: a.title, stars });
   }
+  function entryFor(value: Category) {
+    const trail = computeTrail(value, format);
+    // Próxima não concluída do nível atual; se tudo já foi concluído,
+    // volta para a primeira para rejogar.
+    return trail.nextActivity ?? trail.firstActivity;
+  }
   function chooseCategory(value: Category) {
     if (busy) return;
     setCategory(value);
-    setView("activities");
     setMessage("");
-    // Entrada direta (pedido do Neto): tocou na categoria, já joga a
-    // próxima atividade pendente do nível atual, sem tela intermediária.
-    // A tela da categoria (níveis/progresso) só aparece ao sair do jogo,
-    // quando a categoria já foi concluída ou quando não há atividades.
-    const trail = computeTrail(value, format);
-    const entry =
-      trail.nextActivity ?? (trail.mixed ? undefined : trail.firstActivity);
+    // Entrada direta (pedido do Neto): tocou na categoria, já joga —
+    // sem tela de níveis nem card intermediário. Enquanto carrega, a
+    // tela de categorias mostra o aviso de carregamento.
+    const entry = entryFor(value);
     if (entry) void start(entry);
+    else setMessage("Ainda não há atividades disponíveis aqui.");
+  }
+  // Ao encostar o dedo no cartão da categoria, já busca o conteúdo:
+  // quando o toque completa, o jogo abre quase sem espera.
+  function prefetchCategory(value: Category) {
+    const entry = entryFor(value);
+    if (entry)
+      void fetchContent(entry.adventure)
+        .then(preloadAssets)
+        .catch(() => {});
   }
   const NewGame =
     game?.adventure.kind === "memory" ? MemoryActivity : PuzzleActivity;
   const level = Math.floor(progress.stars / 10) + 1;
   const levelPercent = (progress.stars % 10) * 10;
-  const difficultyNames = ["Iniciante", "Intermediário", "Avançado"] as const;
   function computeTrail(categoryValue: Category, formatValue: typeof format) {
     // Cada tipo tem sua trilha: palavras e frases intercalam rodadas
     // entre si; quebra-cabeças, memória e cenas ficam nos seus modos.
@@ -580,8 +616,6 @@ export default function Library({
   const { mixed, levels, nextLevel, nextActivity, firstActivity } =
     computeTrail(category, format);
   const finishLabel = game?.roundIndex === undefined ? undefined : "Próxima";
-  const featuredItem = nextActivity ?? (mixed ? undefined : firstActivity);
-  const featuredActivity = featuredItem?.adventure;
   const categoryFinished = mixed && !!firstActivity && !nextActivity;
   const hasScenes = activities.some((a) => a.kind === "scene");
   const hasSequences = activities.some((a) => a.kind === "sequence");
@@ -713,13 +747,9 @@ export default function Library({
               <button
                 className="kids-action outlined-action"
                 disabled={busy}
-                onClick={() =>
-                  navigate(categoryFinished ? "categories" : "activities")
-                }
+                onClick={() => navigate("categories")}
               >
-                {categoryFinished
-                  ? "Escolher outra categoria"
-                  : "Voltar à categoria"}
+                Escolher outra categoria
               </button>
               <button
                 className="kids-action purple-action"
@@ -788,7 +818,7 @@ export default function Library({
                 navigate("categories");
               }}
             >
-              <img src={formatImages.learning} alt="" draggable={false} />
+              <img decoding="async" src={formatImages.learning} alt="" draggable={false} />
               <strong>Palavras e frases</strong>
               <small>Ouvir, repetir e montar frases</small>
             </button>
@@ -800,7 +830,7 @@ export default function Library({
                 navigate("categories");
               }}
             >
-              <img src={formatImages.puzzle} alt="" draggable={false} />
+              <img decoding="async" src={formatImages.puzzle} alt="" draggable={false} />
               <strong>Quebra-cabeças</strong>
               <small>Montar as figuras peça por peça</small>
             </button>
@@ -812,7 +842,7 @@ export default function Library({
                 navigate("categories");
               }}
             >
-              <img src={formatImages.memory} alt="" draggable={false} />
+              <img decoding="async" src={formatImages.memory} alt="" draggable={false} />
               <strong>Jogos de memória</strong>
               <small>Encontrar os pares iguais</small>
             </button>
@@ -825,7 +855,7 @@ export default function Library({
                   navigate("categories");
                 }}
               >
-                <img src={formatImages.scene} alt="" draggable={false} />
+                <img decoding="async" src={formatImages.scene} alt="" draggable={false} />
                 <strong>Cenas</strong>
                 <small>Olhar a cena e responder</small>
               </button>
@@ -839,7 +869,7 @@ export default function Library({
                   navigate("categories");
                 }}
               >
-                <img src={formatImages.sequence} alt="" draggable={false} />
+                <img decoding="async" src={formatImages.sequence} alt="" draggable={false} />
                 <strong>Sequências</strong>
                 <small>Contar a história na ordem</small>
               </button>
@@ -898,6 +928,7 @@ export default function Library({
                 <button
                   key={c}
                   className={`kids-category category-${c}`}
+                  onPointerDown={() => prefetchCategory(c)}
                   onClick={() => chooseCategory(c)}
                 >
                   <img
@@ -905,182 +936,12 @@ export default function Library({
                     src={categoryImages[c]}
                     alt=""
                     draggable={false}
+                    decoding="async"
                   />
                   <strong>{categories[c]}</strong>
                 </button>
               ))}
           </div>
-          {busy && (
-            <p className="kids-feedback" role="status">
-              Carregando a atividade…
-            </p>
-          )}
-          <p className="kids-feedback" role="status">
-            {message}
-          </p>
-        </>
-      ) : view === "activities" ? (
-        <>
-          <KidsHeader
-            title={`${icons[category]} ${categories[category]}`}
-            subtitle={activityGroups[format]}
-            onBack={() => navigate("categories")}
-          />
-          {firstActivity && (
-            <>
-              <div
-                className="kids-levels"
-                role="group"
-                aria-label="Trilha — níveis da categoria"
-              >
-                {levels.map((level, index) => {
-                  const unavailable = !level.items.length;
-                  const locked = levels
-                    .slice(0, index)
-                    .some((previous) => previous.next);
-                  const finished = level.items.length > 0 && !level.next;
-                  const status = unavailable
-                    ? "sem atividades"
-                    : locked
-                      ? "bloqueado"
-                      : finished
-                        ? "concluído"
-                        : "disponível";
-                  const unit = mixed
-                    ? "rodadas"
-                    : format === "puzzle"
-                      ? "quebra-cabeças"
-                      : format === "memory"
-                        ? "jogos de memória"
-                        : format === "sequence"
-                          ? "histórias"
-                          : "atividades";
-                  return (
-                    <button
-                      key={index}
-                      className="kids-level"
-                      disabled={
-                        busy || unavailable || locked || (mixed && finished)
-                      }
-                      aria-label={`Trilha — Nível ${index + 1}, ${status}`}
-                      onClick={() => void start(level.next ?? level.items[0])}
-                    >
-                      {locked || unavailable ? (
-                        <Lock size={20} />
-                      ) : finished ? (
-                        <Check size={20} />
-                      ) : (
-                        <span aria-hidden="true">⭐</span>
-                      )}
-                      <strong>{index + 1}</strong>
-                      <small>{difficultyNames[index]}</small>
-                      {unavailable ? (
-                        <small>Nenhuma atividade neste nível.</small>
-                      ) : (
-                        <small>
-                          {level.completed} de {level.items.length} {unit}
-                        </small>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="trail-explainer">
-                Para desbloquear, conclua o nível anterior. Não é preciso
-                acertar de primeira: errar faz parte.
-              </p>
-            </>
-          )}
-          {featuredItem && featuredActivity && (
-            <article className="kids-card kids-activity-card">
-              <button
-                className="kids-activity-open"
-                aria-label={
-                  mixed
-                    ? "Jogar próxima rodada"
-                    : `Jogar ${featuredActivity.title}`
-                }
-                disabled={busy}
-                onClick={() => void start(featuredItem)}
-              >
-                <img
-                  className="kids-activity-image"
-                  src={categoryImages[category]}
-                  alt=""
-                  draggable={false}
-                />
-                <div>
-                  <h2>{mixed ? "Vamos jogar!" : featuredActivity.title}</h2>
-                  <small>{kindLabels[featuredActivity.kind]}</small>
-                  <small>
-                    {progress.completed[featuredActivity.id]
-                      ? "✓ Já explorada"
-                      : "Toque para jogar"}
-                  </small>
-                </div>
-                <ArrowRight size={21} />
-              </button>
-              <button
-                className={
-                  progress.favorites.includes(featuredActivity.id)
-                    ? "word-favorite active"
-                    : "word-favorite"
-                }
-                aria-label={
-                  mixed
-                    ? "Favoritar este jogo"
-                    : `Favoritar ${featuredActivity.title}`
-                }
-                aria-pressed={progress.favorites.includes(featuredActivity.id)}
-                onClick={() =>
-                  setProgress((p) => ({
-                    ...p,
-                    favorites: p.favorites.includes(featuredActivity.id)
-                      ? p.favorites.filter((id) => id !== featuredActivity.id)
-                      : [...p.favorites, featuredActivity.id],
-                  }))
-                }
-              >
-                <Heart
-                  size={19}
-                  fill={
-                    progress.favorites.includes(featuredActivity.id)
-                      ? "currentColor"
-                      : "none"
-                  }
-                />
-              </button>
-            </article>
-          )}
-          {categoryFinished && (
-            <div className="kids-card kids-empty">
-              <h2>Categoria concluída</h2>
-              <button
-                className="kids-action purple-action"
-                onClick={() => navigate("categories")}
-              >
-                Escolher outra categoria
-              </button>
-              <button
-                className="kids-action outlined-action"
-                onClick={() => navigate("home")}
-              >
-                Voltar ao início
-              </button>
-            </div>
-          )}
-          {!firstActivity && (
-            <div className="kids-card kids-empty">
-              <span>{icons[category]}</span>
-              <p>Ainda não há atividades disponíveis aqui.</p>
-              <button
-                className="kids-action outlined-action"
-                onClick={() => setView("categories")}
-              >
-                Escolher outra categoria
-              </button>
-            </div>
-          )}
           {busy && (
             <p className="kids-feedback" role="status">
               Carregando a atividade…

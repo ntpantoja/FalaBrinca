@@ -3,7 +3,7 @@
  *
  * Usada para gerar os áudios profissionais (scripts/generate-audio.mjs) no
  * formato aprovado pelo Neto: palavra inteira, sílaba por sílaba com
- * pausas, palavra inteira de novo — ex.: "Maçã. Ma... cã. Maçã!".
+ * pausas, palavra inteira de novo — ex.: "Maçã. Ma... çã. Maçã!".
  * Monossílabos não se dividem: "Sol... sol!".
  *
  * Ao adicionar uma palavra nova ao catálogo, inclua a separação aqui e
@@ -158,8 +158,8 @@ export const syllables: Record<string, string[]> = {
   LIVRO: ["li", "vro"],
   LUA: ["lu", "a"],
   LUMINÁRIA: ["lu", "mi", "ná", "ri", "a"],
-  MAÇÃ: ["ma", "cã"],
-  "MAÇÃ VERMELHA": ["ma", "cã", "ver", "me", "lha"],
+  MAÇÃ: ["ma", "çã"],
+  "MAÇÃ VERMELHA": ["ma", "çã", "ver", "me", "lha"],
   MACACO: ["ma", "ca", "co"],
   MACARRÃO: ["ma", "car", "rão"],
   "MANDANDO BEIJO": ["man", "dan", "do", "bei", "jo"],
@@ -306,7 +306,7 @@ const spokenOverrides: Record<string, string> = {
   TULIPA: "A flor é tulipa. Tu... li... pa. Tulipa!",
 };
 
-/** "MAÇÃ" -> "Maçã. Ma... cã. Maçã!"; monossílabo -> "Sol... sol!". */
+/** "MAÇÃ" -> "Maçã. Ma... çã. Maçã!"; monossílabo -> "Sol... sol!". */
 export function spokenWordForm(name: string): string {
   const override = spokenOverrides[name.toUpperCase()];
   if (override) return override;
