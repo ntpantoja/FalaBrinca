@@ -26,6 +26,7 @@ import { PuzzleActivity } from "../../../components/puzzle-activity";
 import { MemoryActivity } from "../../../components/memory-activity";
 import { Activity } from "../../../components/activity";
 import { SceneActivity } from "../../../components/scene-activity";
+import { SequenceActivity } from "../../../components/sequence-activity";
 const blankRound = (): Round => ({
   prompt: "Ouça e repita a palavra. Depois selecione a figura.",
   hint: "Repita com a criança, sem cobrar a pronúncia.",
@@ -112,7 +113,8 @@ export default function Admin() {
   ) {
     if (!editor) return;
     const round = editor.content.rounds[index];
-    const sequence = editor.kind === "sentence";
+    const sequence =
+      editor.kind === "sentence" || editor.kind === "sequence";
     const list = sequence ? round.sequence! : round.choices;
     const old = list[choiceIndex];
     const next = list.map((c, i) =>
@@ -134,7 +136,8 @@ export default function Admin() {
     if (
       editor.kind === "puzzle" ||
       editor.kind === "memory" ||
-      editor.kind === "scene"
+      editor.kind === "scene" ||
+      editor.kind === "sequence"
     ) {
       setEditor({ ...editor, difficulty: value });
       return;
@@ -182,7 +185,24 @@ export default function Admin() {
           ? "intermediate"
           : "beginner";
     const round: Round =
-      value === "sentence"
+      value === "sequence"
+        ? {
+            prompt: "Vamos contar uma história? Toque nas figuras na ordem.",
+            hint: "Converse sobre o que acontece primeiro, depois e por último.",
+            answer: "PLANTAR → BROTAR → CRESCER",
+            choices: [],
+            sequence: [
+              { name: "PLANTAR", emoji: "🌱" },
+              { name: "BROTAR", emoji: "🌿" },
+              { name: "CRESCER", emoji: "🪴" },
+            ],
+            stepPhrases: [
+              "Plantei o feijão na terra.",
+              "A sementinha brotou.",
+              "A planta cresceu bem alto.",
+            ],
+          }
+        : value === "sentence"
         ? {
             prompt: "Vamos contar uma história?",
             hint: "Observe e converse com a criança.",
@@ -318,7 +338,9 @@ export default function Admin() {
         ? MemoryActivity
         : preview?.kind === "scene"
           ? SceneActivity
-          : Activity;
+          : preview?.kind === "sequence"
+            ? SequenceActivity
+            : Activity;
   const visibleActivities = activities.filter(
     (a) =>
       activityGroup(a.kind) === group &&
@@ -517,6 +539,8 @@ export default function Admin() {
                       ? "Nível inicial: o app mostra a figura, fala a palavra, convida a criança a repetir e depois libera a seleção. A repetição é incentivada, não avaliada."
                       : editor.kind === "scene"
                         ? "Cena: use a mesma pista visual (a cena) em todas as rodadas e escreva uma pergunta por rodada — quem, o quê, onde. Marque a resposta correta entre as três figuras."
+                        : editor.kind === "sequence"
+                          ? "Sequência: uma historinha por rodada, com 3 ou 4 etapas ilustradas na ordem (primeiro, depois, por último). A criança toca nas cartas na ordem e ouve a frase de cada etapa; no fim, a história inteira é narrada."
                         : editor.kind === "association"
                           ? "Escreva a pergunta falada, escolha uma pista visual e marque a resposta correta."
                           : "Escreva a frase que será narrada e escolha as figuras da sequência. As palavras não aparecem para a criança."}
@@ -573,7 +597,7 @@ export default function Admin() {
                   </label>
                 </div>
                 <div className="choice-editors">
-                  {(editor.kind === "sentence"
+                  {(editor.kind === "sentence" || editor.kind === "sequence"
                     ? round.sequence!
                     : round.choices
                   ).map((choice, choiceIndex) => (
@@ -670,6 +694,29 @@ export default function Admin() {
                     </div>
                   ))}
                 </div>
+                {editor.kind === "sequence" && (
+                  <div className="editor-grid">
+                    {(round.stepPhrases ?? []).map((phrase, stepIndex) => (
+                      <label key={stepIndex}>
+                        Frase da etapa {stepIndex + 1}
+                        <input
+                          required
+                          minLength={2}
+                          maxLength={160}
+                          value={phrase}
+                          onChange={(e) =>
+                            patchRound(index, {
+                              stepPhrases: (round.stepPhrases ?? []).map(
+                                (p, i) =>
+                                  i === stepIndex ? e.target.value : p,
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
                 <button
                   type="button"
                   className="back"
@@ -815,6 +862,26 @@ export default function Admin() {
                     if (group === "puzzle")
                       activity.content.rounds[0].choices =
                         activity.content.rounds[0].choices.slice(0, 1);
+                    if (group === "sequence")
+                      activity.content.rounds = [
+                        {
+                          prompt:
+                            "Vamos contar uma história? Toque nas figuras na ordem.",
+                          hint: "Converse sobre o que acontece primeiro, depois e por último.",
+                          answer: "PLANTAR → BROTAR → CRESCER",
+                          choices: [],
+                          sequence: [
+                            { name: "PLANTAR", emoji: "🌱" },
+                            { name: "BROTAR", emoji: "🌿" },
+                            { name: "CRESCER", emoji: "🪴" },
+                          ],
+                          stepPhrases: [
+                            "Plantei o feijão na terra.",
+                            "A sementinha brotou.",
+                            "A planta cresceu bem alto.",
+                          ],
+                        },
+                      ];
                   }
                   setEditor(activity);
                   setMessage("");

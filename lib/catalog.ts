@@ -1,6 +1,12 @@
 import { expandedCatalog } from "./expanded-catalog";
 export type ActivityKind =
-  "figures" | "association" | "sentence" | "puzzle" | "memory" | "scene";
+  | "figures"
+  | "association"
+  | "sentence"
+  | "puzzle"
+  | "memory"
+  | "scene"
+  | "sequence";
 export type Adventure = {
   id: string;
   title: string;
@@ -338,6 +344,7 @@ export const kindLabels: Record<ActivityKind, string> = {
   association: "Fazer associações",
   sentence: "Montar frases",
   scene: "Cenas",
+  sequence: "Sequências",
 };
 export type Choice = {
   name: string;
@@ -356,6 +363,11 @@ export type Round = {
   /** Pergunta de preferência: qualquer opção é aceita, sem erro. */
   anyAnswer?: boolean;
   sequence?: Choice[];
+  /**
+   * Sequências: frase narrada de cada etapa, na mesma ordem de
+   * `sequence` (primeiro → depois → por último).
+   */
+  stepPhrases?: string[];
   words?: string[];
   options?: string[];
 };
@@ -425,6 +437,148 @@ catalog.push(
     color: "lavender",
     kind: "scene",
     category: "emotions",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+);
+
+// Mais cenas (pedido do Neto, 13/12/2026): aniversário, praia, chuva,
+// médico, feira e parquinho — mesmo formato quem/o quê/onde + preferência.
+catalog.push(
+  {
+    id: "cena-aniversario",
+    title: "Cena: aniversário",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🎂",
+    color: "peach",
+    kind: "scene",
+    category: "foods",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-na-praia",
+    title: "Cena: na praia",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🏖️",
+    color: "sky",
+    kind: "scene",
+    category: "nature",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-dia-de-chuva",
+    title: "Cena: dia de chuva",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🌧️",
+    color: "sky",
+    kind: "scene",
+    category: "nature",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-no-medico",
+    title: "Cena: no médico",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🩺",
+    color: "mint",
+    kind: "scene",
+    category: "objects",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-na-feira",
+    title: "Cena: na feira",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🍌",
+    color: "butter",
+    kind: "scene",
+    category: "foods",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "cena-no-parquinho",
+    title: "Cena: no parquinho",
+    description: "Olhe a cena e responda: quem, o quê e onde?",
+    emoji: "🛝",
+    color: "mint",
+    kind: "scene",
+    category: "actions",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+);
+
+// Sequências (pedido do Neto, 13/12/2026): historinhas em ordem —
+// primeiro, depois, por último — para praticar a linguagem de sequência.
+catalog.push(
+  {
+    id: "seq-feijao",
+    title: "Sequência: o feijão que cresceu",
+    description: "Coloque as figuras na ordem e ouça a história.",
+    emoji: "🌱",
+    color: "mint",
+    kind: "sequence",
+    category: "nature",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "seq-borboleta",
+    title: "Sequência: a borboleta",
+    description: "Coloque as figuras na ordem e ouça a história.",
+    emoji: "🦋",
+    color: "lavender",
+    kind: "sequence",
+    category: "animals",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "seq-escovar-dentes",
+    title: "Sequência: escovar os dentes",
+    description: "Coloque as figuras na ordem e ouça a história.",
+    emoji: "🪥",
+    color: "sky",
+    kind: "sequence",
+    category: "objects",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "seq-bolo",
+    title: "Sequência: fazer um bolo",
+    description: "Coloque as figuras na ordem e ouça a história.",
+    emoji: "🎂",
+    color: "peach",
+    kind: "sequence",
+    category: "foods",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "seq-chuva-planta",
+    title: "Sequência: a chuva e a flor",
+    description: "Coloque as figuras na ordem e ouça a história.",
+    emoji: "🌧️",
+    color: "sky",
+    kind: "sequence",
+    category: "nature",
+    difficulty: "beginner",
+    minutes: 3,
+  },
+  {
+    id: "seq-banho-cachorro",
+    title: "Sequência: banho do cachorro",
+    description: "Coloque as figuras na ordem e ouça a história.",
+    emoji: "🐶",
+    color: "butter",
+    kind: "sequence",
+    category: "animals",
     difficulty: "beginner",
     minutes: 3,
   },

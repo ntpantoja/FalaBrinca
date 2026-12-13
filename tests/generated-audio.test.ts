@@ -31,7 +31,12 @@ test("toda palavra falada do catálogo tem sílaba e áudio gerado", () => {
   for (const [id, content] of Object.entries(allContent)) {
     for (const round of content.rounds) {
       for (const choice of round.choices) words.add(choice.name);
-      if (kindById.get(id) !== "sentence") words.add(round.answer);
+      // Sequência fala frases de etapa, não a palavra-resposta.
+      if (
+        kindById.get(id) !== "sentence" &&
+        kindById.get(id) !== "sequence"
+      )
+        words.add(round.answer);
     }
   }
   assert.ok(words.size > 200);

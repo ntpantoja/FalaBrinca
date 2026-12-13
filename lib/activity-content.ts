@@ -81,6 +81,38 @@ function scene(
   };
 }
 
+const GENERATED_MEDIA =
+  "https://tmkujxsvchfgmhvvhvul.supabase.co/storage/v1/object/public/activity-media/generated";
+type SequenceStep = { name: string; emoji: string; phrase: string };
+/**
+ * Sequência: historinha em 4 etapas ilustradas. A criança toca nas
+ * cartas na ordem (primeiro → depois → por último) e ouve a frase de
+ * cada etapa; no fim, a história inteira é narrada em ordem.
+ */
+function sequence(
+  id: string,
+  prompt: string,
+  steps: SequenceStep[],
+): ActivityContent {
+  return {
+    id,
+    rounds: [
+      {
+        prompt,
+        hint: "Converse sobre o que acontece primeiro, depois e por último.",
+        answer: steps.map((s) => s.name).join(" → "),
+        choices: [],
+        sequence: steps.map((s, i) => ({
+          name: s.name,
+          emoji: s.emoji,
+          image_url: `${GENERATED_MEDIA}/sequencias/${id}-${i + 1}.webp`,
+        })),
+        stepPhrases: steps.map((s) => s.phrase),
+      },
+    ],
+  };
+}
+
 const extra: ActivityContent[] = [
   figures("sentimentos-iniciais", [
     ["FELIZ", "😊", "Uma carinha que pode mostrar alegria."],
@@ -504,6 +536,212 @@ const extra: ActivityContent[] = [
       options: [c("FELIZ", "😊"), c("BRAVO", "😠")],
     },
   ]),
+
+  scene("cena-aniversario", "👧 🎂 🎈", [
+    {
+      prompt: "Quem está soprando as velinhas?",
+      answer: c("A MENINA", "👧"),
+      options: [c("O MENINO", "👦"), c("O GATO", "🐱")],
+    },
+    {
+      prompt: "O que tem em cima da mesa?",
+      answer: c("BOLO", "🎂"),
+      options: [c("BOLA", "⚽"), c("LIVRO", "📖")],
+    },
+    {
+      prompt: "Onde eles estão?",
+      answer: c("NA FESTA", "🎉"),
+      options: [c("NA PRAIA", "🏖️"), c("NO BANHO", "🛁")],
+    },
+    {
+      prompt: "Você gosta de bolo?",
+      answer: c("SIM", "😊"),
+      options: [c("NÃO", "🙁"), c("UM POUCO", "🙂")],
+      anyAnswer: true,
+    },
+  ]),
+  scene("cena-na-praia", "👦 🏖️ 🌊", [
+    {
+      prompt: "Quem está fazendo o castelo de areia?",
+      answer: c("O MENINO", "👦"),
+      options: [c("A MENINA", "👧"), c("O CACHORRO", "🐶")],
+    },
+    {
+      prompt: "O que ele usa para fazer o castelo?",
+      answer: c("BALDE", "🪣"),
+      options: [c("COLHER", "🥄"), c("SAPATO", "👟")],
+    },
+    {
+      prompt: "Onde o menino está?",
+      answer: c("NA PRAIA", "🏖️"),
+      options: [c("NO PARQUE", "🌳"), c("NA COZINHA", "🍳")],
+    },
+    {
+      prompt: "Você gosta da praia?",
+      answer: c("SIM", "😊"),
+      options: [c("NÃO", "🙁"), c("UM POUCO", "🙂")],
+      anyAnswer: true,
+    },
+  ]),
+  scene("cena-dia-de-chuva", "👧 🌧️ ☂️", [
+    {
+      prompt: "Quem está segurando o guarda-chuva?",
+      answer: c("A MENINA", "👧"),
+      options: [c("O MENINO", "👦"), c("A VOVÓ", "👵")],
+    },
+    {
+      prompt: "O que está caindo do céu?",
+      answer: c("CHUVA", "🌧️"),
+      options: [c("SOL", "☀️"), c("BOLA", "⚽")],
+    },
+    {
+      prompt: "Onde a menina está?",
+      answer: c("NA RUA", "🛣️"),
+      options: [c("NA CAMA", "🛏️"), c("NO BANHO", "🛁")],
+    },
+    {
+      prompt: "Como a menina está?",
+      answer: c("FELIZ", "😊"),
+      options: [c("TRISTE", "😢"), c("BRAVA", "😠")],
+    },
+  ]),
+  scene("cena-no-medico", "👩‍⚕️ 👦 🩺", [
+    {
+      prompt: "Quem está ouvindo o coração do menino?",
+      answer: c("A MÉDICA", "👩‍⚕️"),
+      options: [c("O PAPAI", "👨"), c("O GATO", "🐱")],
+    },
+    {
+      prompt: "O que a médica usa?",
+      answer: c("ESTETOSCÓPIO", "🩺"),
+      options: [c("BOLA", "⚽"), c("BONÉ", "🧢")],
+    },
+    {
+      prompt: "Onde eles estão?",
+      answer: c("NO CONSULTÓRIO", "🏥"),
+      options: [c("NO PARQUE", "🌳"), c("NA COZINHA", "🍳")],
+    },
+    {
+      prompt: "Você vai ao médico?",
+      answer: c("SIM", "😊"),
+      options: [c("NÃO", "🙁"), c("ÀS VEZES", "🙂")],
+      anyAnswer: true,
+    },
+  ]),
+  scene("cena-na-feira", "👵 🍌 🍎", [
+    {
+      prompt: "Quem está comprando bananas?",
+      answer: c("A VOVÓ", "👵"),
+      options: [c("A MENINA", "👧"), c("O CACHORRO", "🐶")],
+    },
+    {
+      prompt: "O que a vovó está comprando?",
+      answer: c("BANANA", "🍌"),
+      options: [c("BOLA", "⚽"), c("LIVRO", "📖")],
+    },
+    {
+      prompt: "Onde a vovó está?",
+      answer: c("NA FEIRA", "🧺"),
+      options: [c("NA PRAIA", "🏖️"), c("NO BANHO", "🛁")],
+    },
+    {
+      prompt: "Você gosta de banana?",
+      answer: c("SIM", "😊"),
+      options: [c("NÃO", "🙁"), c("UM POUCO", "🙂")],
+      anyAnswer: true,
+    },
+  ]),
+  scene("cena-no-parquinho", "👦 🛝 🌳", [
+    {
+      prompt: "Quem está no balanço?",
+      answer: c("O MENINO", "👦"),
+      options: [c("A MENINA", "👧"), c("O PATO", "🦆")],
+    },
+    {
+      prompt: "O que tem no parquinho?",
+      answer: c("ESCORREGADOR", "🛝"),
+      options: [c("CAMA", "🛏️"), c("CARRO", "🚗")],
+    },
+    {
+      prompt: "Onde as crianças estão?",
+      answer: c("NO PARQUE", "🌳"),
+      options: [c("NA COZINHA", "🍳"), c("NO BANHO", "🛁")],
+    },
+    {
+      prompt: "Como o menino está?",
+      answer: c("FELIZ", "😊"),
+      options: [c("TRISTE", "😢"), c("BRAVO", "😠")],
+    },
+  ]),
+
+  sequence(
+    "seq-feijao",
+    "Vamos contar a história do feijão? Toque nas figuras na ordem.",
+    [
+      { name: "PLANTAR", emoji: "🌱", phrase: "Plantei o feijão na terra." },
+      { name: "BROTAR", emoji: "🌿", phrase: "A sementinha brotou." },
+      { name: "CRESCER", emoji: "🪴", phrase: "A planta cresceu bem alto." },
+      { name: "FEIJÕES", emoji: "🫘", phrase: "Nasceram muitos feijões!" },
+    ],
+  ),
+  sequence(
+    "seq-borboleta",
+    "Vamos contar a história da borboleta? Toque nas figuras na ordem.",
+    [
+      { name: "LAGARTA", emoji: "🐛", phrase: "A lagarta come a folhinha." },
+      { name: "CASULO", emoji: "🟤", phrase: "A lagarta fez um casulo." },
+      {
+        name: "SAIR DO CASULO",
+        emoji: "🦋",
+        phrase: "A borboleta saiu do casulo.",
+      },
+      { name: "VOAR", emoji: "🌸", phrase: "A borboleta voa no jardim." },
+    ],
+  ),
+  sequence(
+    "seq-escovar-dentes",
+    "Vamos escovar os dentes? Toque nas figuras na ordem.",
+    [
+      { name: "PEGAR A ESCOVA", emoji: "🪥", phrase: "Peguei a escova." },
+      { name: "PÔR A PASTA", emoji: "🧴", phrase: "Pus pasta na escova." },
+      { name: "ESCOVAR", emoji: "🦷", phrase: "Escovei os dentes." },
+      { name: "ENXAGUAR", emoji: "🥛", phrase: "Enxaguei a boca." },
+    ],
+  ),
+  sequence("seq-bolo", "Vamos fazer um bolo? Toque nas figuras na ordem.", [
+    {
+      name: "INGREDIENTES",
+      emoji: "🥚",
+      phrase: "Juntamos os ingredientes.",
+    },
+    { name: "MISTURAR", emoji: "🥣", phrase: "Misturamos a massa." },
+    { name: "FORNO", emoji: "🔥", phrase: "O bolo foi para o forno." },
+    { name: "BOLO PRONTO", emoji: "🎂", phrase: "O bolo ficou pronto!" },
+  ]),
+  sequence(
+    "seq-chuva-planta",
+    "Vamos contar a história da chuva? Toque nas figuras na ordem.",
+    [
+      { name: "NUVEM", emoji: "☁️", phrase: "A nuvem chegou." },
+      { name: "CHUVA", emoji: "🌧️", phrase: "A chuva caiu." },
+      {
+        name: "BEBER ÁGUA",
+        emoji: "🌱",
+        phrase: "A plantinha bebeu a água.",
+      },
+      { name: "FLOR ABERTA", emoji: "🌸", phrase: "A flor abriu." },
+    ],
+  ),
+  sequence(
+    "seq-banho-cachorro",
+    "Vamos dar banho no cachorro? Toque nas figuras na ordem.",
+    [
+      { name: "MOLHAR", emoji: "💦", phrase: "Molhamos o cachorro." },
+      { name: "SABÃO", emoji: "🧼", phrase: "Passamos sabão e fez espuma." },
+      { name: "ENXAGUAR", emoji: "🚿", phrase: "Enxaguamos o cachorro." },
+      { name: "SECAR", emoji: "🧺", phrase: "Secamos com a toalha." },
+    ],
+  ),
 ];
 export const allContent: Record<string, ActivityContent> = {
   ...freeContent,

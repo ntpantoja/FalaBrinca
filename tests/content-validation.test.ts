@@ -94,3 +94,26 @@ test("cena valida com imagem em todas as perguntas e preserva anyAnswer", () => 
     null,
   );
 });
+
+test("sequência valida com etapas e frases; sem frase de etapa, rejeita", () => {
+  const sequence = catalog.find((a) => a.kind === "sequence")!;
+  const value = validateActivity({
+    ...sequence,
+    published: true,
+    content: { id: sequence.id, rounds: allContent[sequence.id].rounds },
+  });
+  assert.ok(value);
+  assert.equal(value.kind, "sequence");
+  assert.equal(value.content.rounds[0].sequence?.length, 4);
+  assert.equal(value.content.rounds[0].stepPhrases?.length, 4);
+  const semFrases = structuredClone(allContent[sequence.id].rounds);
+  delete semFrases[0].stepPhrases;
+  assert.equal(
+    validateActivity({
+      ...sequence,
+      published: true,
+      content: { id: sequence.id, rounds: semFrases },
+    }),
+    null,
+  );
+});

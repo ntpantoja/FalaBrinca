@@ -5059,3 +5059,113 @@ body {
   height: 100%;
   object-fit: cover;
 }
+
+/* Sequências: historinha em ordem (primeiro, depois, por último). */
+.type-sequence { border-color: #ffd9a0; background: #fff3e0; }
+.sequence-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.sequence-slot {
+  position: relative;
+  min-height: 128px;
+  border: 2px dashed #cfd9ec;
+  border-radius: 20px;
+  background: #f7faff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  color: var(--kids-ink);
+}
+.sequence-slot.filled {
+  border-style: solid;
+  border-color: #b9d8c8;
+  background: white;
+}
+.sequence-slot.highlighted {
+  border-color: #37946e;
+  background: #e8f8ef;
+  transform: scale(1.04);
+}
+.sequence-slot .activity-image {
+  width: 100%;
+  height: 76px;
+  object-fit: contain;
+}
+.sequence-slot > span:not(.word-success-check) { font-size: 48px; line-height: 1.1; }
+.sequence-slot-number {
+  font-size: 30px;
+  font-weight: 800;
+  color: #a9bcd8;
+}
+.sequence-slot small {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.sequence-pool {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+.sequence-card {
+  min-height: 148px;
+  border: 2px solid #e1e6f2;
+  border-radius: 22px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px;
+  color: var(--kids-ink);
+  touch-action: manipulation;
+}
+.sequence-card:active { transform: scale(0.97); }
+.sequence-card .activity-image {
+  width: 100%;
+  height: 84px;
+  object-fit: contain;
+}
+.sequence-card > span { font-size: 56px; line-height: 1.1; }
+.sequence-card small {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+  line-height: 1.25;
+}
+.sequence-card.wrong { animation: sequence-shake 0.45s ease; border-color: #f2b8b5; }
+@keyframes sequence-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.sequence-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px 18px;
+  border: 2px solid #e1e6f2;
+  border-radius: 999px;
+  background: white;
+  color: var(--kids-ink);
+  font-weight: 800;
+  touch-action: manipulation;
+}
+@media (max-width: 520px) {
+  .sequence-slots { gap: 6px; }
+  .sequence-slot { min-height: 104px; padding: 8px 4px; }
+  .sequence-slot .activity-image { height: 56px; }
+  .sequence-slot small { font-size: 11px; }
+  .sequence-card { min-height: 128px; }
+  .sequence-card .activity-image { height: 64px; }
+}

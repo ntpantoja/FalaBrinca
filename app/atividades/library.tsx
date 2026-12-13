@@ -25,6 +25,7 @@ import { Activity } from "../../components/activity";
 import { PuzzleActivity } from "../../components/puzzle-activity";
 import { MemoryActivity } from "../../components/memory-activity";
 import { SceneActivity } from "../../components/scene-activity";
+import { SequenceActivity } from "../../components/sequence-activity";
 import { kindLabels } from "../../lib/catalog";
 import { categoryImages, formatImages } from "../../lib/generated-images";
 import { WordPractice } from "../../components/word-practice";
@@ -108,7 +109,7 @@ export default function Library({
   // Atividades separadas por tipo (pedido do Neto): palavras e frases,
   // quebra-cabeças, memória e cenas não se misturam mais na mesma trilha.
   const [format, setFormat] = useState<
-    "learning" | "puzzle" | "memory" | "scene"
+    "learning" | "puzzle" | "memory" | "scene" | "sequence"
   >("learning");
   const [category, setCategory] = useState<Category>("animals");
   const [game, setGame] = useState<
@@ -583,11 +584,27 @@ export default function Library({
   const featuredActivity = featuredItem?.adventure;
   const categoryFinished = mixed && !!firstActivity && !nextActivity;
   const hasScenes = activities.some((a) => a.kind === "scene");
+  const hasSequences = activities.some((a) => a.kind === "sequence");
   return (
     <main className={`kids-app ${game ? "kids-playing" : ""}`}>
       {game ? (
         game.adventure.kind === "puzzle" || game.adventure.kind === "memory" ? (
           <NewGame
+            key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
+            adventure={game.adventure}
+            content={game.content}
+            finishLabel={finishLabel}
+            sound={progress.sound}
+            voiceSettings={progress.practice}
+            onExit={() => navigate("categories")}
+            onAttempt={attempt}
+            onWord={practiced}
+            onWordPracticed={recordWord}
+            onComplete={() => complete()}
+            onPause={updateTiming}
+          />
+        ) : game.adventure.kind === "sequence" ? (
+          <SequenceActivity
             key={`${game.adventure.id}:${game.roundIndex ?? "all"}`}
             adventure={game.adventure}
             content={game.content}
@@ -813,6 +830,20 @@ export default function Library({
                 <small>Olhar a cena e responder</small>
               </button>
             )}
+            {hasSequences && (
+              <button
+                className="kids-type-card type-sequence"
+                aria-label="Sequências"
+                onClick={() => {
+                  setFormat("sequence");
+                  navigate("categories");
+                }}
+              >
+                <img src={formatImages.sequence} alt="" draggable={false} />
+                <strong>Sequências</strong>
+                <small>Contar a história na ordem</small>
+              </button>
+            )}
           </div>
           <div className="home-actions">
             <div className="home-action-row">
@@ -921,7 +952,9 @@ export default function Library({
                       ? "quebra-cabeças"
                       : format === "memory"
                         ? "jogos de memória"
-                        : "atividades";
+                        : format === "sequence"
+                          ? "histórias"
+                          : "atividades";
                   return (
                     <button
                       key={index}
