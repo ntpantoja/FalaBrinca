@@ -1,9 +1,9 @@
-const CACHE = "falabrinca-v9";
+const CACHE = "falabrinca-v10";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(["/manifest.webmanifest", "/icon.svg"])),
+      .then((cache) => cache.addAll(["/manifest.webmanifest"])),
   );
   self.skipWaiting();
 });
@@ -79,9 +79,6 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/_next/static/") ||
     [
       "/manifest.webmanifest",
-      "/icon.svg",
-      "/icon-192.png",
-      "/icon-512.png",
     ].includes(url.pathname)
   )
     event.respondWith(
