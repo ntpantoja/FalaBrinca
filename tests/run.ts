@@ -11,3 +11,4 @@ import "./progress-sync.test.ts";
 import "./daily-usage.test.ts";
 import "./generated-audio.test.ts";
 import "./generated-images.test.ts";
+import "./compat.test.ts";

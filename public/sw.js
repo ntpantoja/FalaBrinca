@@ -1,4 +1,4 @@
-const CACHE = "falabrinca-v8";
+const CACHE = "falabrinca-v9";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches

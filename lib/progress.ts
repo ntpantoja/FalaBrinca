@@ -8,6 +8,7 @@ import {
 } from "./practice-progress";
 import type { DailyUsage } from "./daily-usage";
 import { authenticatedFetch } from "./session";
+import { cloneData } from "./compat";
 export type Progress = {
   stars: number;
   completed: Record<string, number>;
@@ -26,7 +27,7 @@ export const emptyProgress: Progress = {
   lastActivity: null,
   history: [],
   sound: true,
-  practice: structuredClone(emptyPractice),
+  practice: cloneData(emptyPractice),
 };
 export function readProgress(): Progress {
   try {

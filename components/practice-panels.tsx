@@ -22,6 +22,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { emptyProgress, type Progress } from "../lib/progress";
+import { cloneData, safeId } from "../lib/compat";
 import {
   emptyPractice,
   selectionSummary,
@@ -46,7 +47,7 @@ export function KidsHeader({
 }) {
   return (
     <div className="kids-screen-header">
-      <button className="kids-back" aria-label="Voltar" onClick={onBack}>
+      <button type="button" className="kids-back" aria-label="Voltar" onClick={onBack}>
         <ArrowLeft size={22} />
       </button>
       <div>
@@ -224,7 +225,7 @@ export function ProgressPanel({
     )
       return;
     const goal: RewardGoal = {
-      id: crypto.randomUUID(),
+      id: safeId(),
       title: title.trim().slice(0, 80),
       target,
       baseline: progress.stars,
@@ -242,7 +243,7 @@ export function ProgressPanel({
       ...emptyProgress,
       sound: p.sound,
       practice: {
-        ...structuredClone(emptyPractice),
+        ...cloneData(emptyPractice),
         volume: p.practice.volume,
         rate: p.practice.rate,
         showLabels: p.practice.showLabels,

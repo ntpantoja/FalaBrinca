@@ -1768,3 +1768,49 @@ test("sair no meio da atividade volta às categorias do tipo", async ({
     page.getByRole("heading", { name: "Quebra-cabeças" }),
   ).toBeVisible();
 });
+
+test("voltar funciona sem crypto.randomUUID/structuredClone (Safari antigo) e Próxima visível no iPad paisagem", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  // Simula Safari < 15.4: sem randomUUID nem structuredClone.
+  await page.addInitScript(() => {
+    // @ts-expect-error simulação de navegador antigo
+    delete window.structuredClone;
+    if (window.crypto)
+      Object.defineProperty(window.crypto, "randomUUID", {
+        value: undefined,
+        configurable: true,
+      });
+  });
+  await paidApp(page);
+  await page.goto("/atividades");
+  await page
+    .getByRole("button", { name: "Quebra-cabeças", exact: true })
+    .click();
+  // Voltar da tela de categorias do tipo.
+  await page.getByRole("button", { name: "Voltar", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Quebra-cabeças", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Quebra-cabeças", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Cores", exact: true }).click();
+  await expect(page.locator(".puzzle-board")).toBeVisible();
+  // Cabeçalho compacto: sem instrução/contador ocupando espaço e
+  // botão Próxima dentro da tela, sem rolar.
+  await expect(page.locator(".activity-instruction")).toHaveCount(0);
+  await expect(page.locator(".puzzle-counter")).toHaveCount(0);
+  const next = page.getByRole("button", { name: /Próxima|Ganhar/ });
+  const box = await next.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(820);
+  // Sair no meio da atividade (finishSession usa safeId).
+  await page
+    .getByRole("button", { name: "Sair da atividade", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Quebra-cabeças" }),
+  ).toBeVisible();
+});

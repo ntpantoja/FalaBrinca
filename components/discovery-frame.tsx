@@ -46,8 +46,12 @@ export function DiscoveryFrame({
 }) {
   return (
     <section className="discovery-game">
-      <div className="kids-screen-header">
+      {/* Cabeçalho em uma linha só (pedido do Neto): voltar, título,
+          rodada e pausa — o tabuleiro ganha o espaço e a "Próxima"
+          fica visível sem rolar. */}
+      <div className="kids-screen-header discovery-header">
         <button
+          type="button"
           className="kids-back"
           aria-label="Sair da atividade"
           onClick={onExit}
@@ -63,17 +67,9 @@ export function DiscoveryFrame({
             Rodada {step + 1} de {count}
           </span>
         )}
-      </div>
-      <div className="discovery-tools">
-        <span aria-hidden="true">
-          {complete
-            ? "⭐"
-            : adventure.kind === "puzzle"
-              ? "👆 🧩 → 🖼️"
-              : "👀 🃏 🃏"}
-        </span>
         <button
-          className="kids-back"
+          type="button"
+          className="kids-back discovery-pause"
           aria-label="Fazer uma pausa"
           onClick={() => onPaused(true)}
         >

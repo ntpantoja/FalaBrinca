@@ -1,4 +1,5 @@
 import type { Category } from "./content-validation";
+import { cloneData } from "./compat";
 export type SelectionAttempt = { at: string; correct: boolean; word: string };
 export type PracticedWord = {
   word: string;
@@ -206,7 +207,7 @@ export function canRedeem(goal: RewardGoal, stars: number) {
 }
 export function readPractice(input: unknown): PracticeData {
   if (!input || typeof input !== "object")
-    return structuredClone(emptyPractice);
+    return cloneData(emptyPractice);
   const p = input as Record<string, unknown>;
   const validDate = (v: unknown): v is string =>
     typeof v === "string" && Number.isFinite(Date.parse(v));

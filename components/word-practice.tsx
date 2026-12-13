@@ -107,6 +107,7 @@ export function WordPractice({
     <section className="word-practice">
       <div className="kids-screen-header">
         <button
+          type="button"
           className="kids-back"
           aria-label="Sair da atividade"
           onClick={onExit}
@@ -163,6 +164,7 @@ export function WordPractice({
       </div>
       <div className="word-controls">
         <button
+          type="button"
           className="kids-back"
           aria-label="Palavra anterior"
           disabled={step === 0}

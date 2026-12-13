@@ -120,7 +120,7 @@ export function MemoryActivity(props: DiscoveryProps) {
         stop();
       }}
     >
-      <p className="activity-instruction">
+      <p className="sr-only">
         Toque em duas cartas e procure os desenhos iguais.
       </p>
       <div

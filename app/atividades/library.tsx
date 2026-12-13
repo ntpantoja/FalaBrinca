@@ -1,5 +1,6 @@
 "use client";
 import { creditPractice } from "../../lib/daily-usage";
+import { safeId } from "../../lib/compat";
 import { activityGroup, activityGroups } from "../../lib/activity-groups";
 import Link from "next/link";
 import {
@@ -142,7 +143,7 @@ export default function Library({
     t.since = null;
     if (t.elapsed <= 0) return;
     const session = {
-      id: crypto.randomUUID(),
+      id: safeId(),
       activityId: t.activityId,
       startedAt: t.startedAt,
       milliseconds: Math.round(t.elapsed),
@@ -283,7 +284,7 @@ export default function Library({
     // A 0 ms session is not a session: never persist it.
     if (Math.round(t.elapsed) <= 0) return;
     const session = {
-      id: crypto.randomUUID(),
+      id: safeId(),
       activityId: t.activityId,
       startedAt: t.startedAt,
       milliseconds: Math.round(t.elapsed),
@@ -299,8 +300,14 @@ export default function Library({
   function navigate(next: typeof view) {
     startToken.current++;
     setBusy(false);
-    finishSession();
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    // Voltar nunca pode falhar: se registrar a sessão ou parar a voz
+    // lançar exceção (Safari antigo), a troca de tela acontece mesmo assim.
+    try {
+      finishSession();
+    } catch {}
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch {}
     setGame(null);
     setReward(null);
     setContinuation(null);
